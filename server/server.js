@@ -1,5 +1,5 @@
 /**
- * جنگ برج‌ها — سرور بازی آنلاین
+ * TowerRush — سرور بازی آنلاین
  * مسئولیت‌ها:
  *  1. سرو فایل‌های استاتیک پوشه public/
  *  2. مدیریت اتاق‌های دونفره (ساخت / پیوستن با کد ۴ حرفی)
@@ -150,7 +150,7 @@ function listen(i) {
   server.once('error', onError);
   server.listen(p, () => {
     server.removeListener('error', onError);
-    console.log('🎮 جنگ برج‌ها روی آدرس زیر اجرا شد:');
+    console.log('🎮 TowerRush روی آدرس زیر اجرا شد:');
     console.log(`   محلی:   http://localhost:${p}`);
     console.log('   برای بازی آنلاین، این آدرس را با دوستت به اشتراک بگذار');
   });

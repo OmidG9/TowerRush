@@ -10,7 +10,7 @@ import {
   players, enemies, bullets, ebullets, towers, coinsArr, hearts, particles, dmgTexts,
   xpOrbs, meteors, beams, rings,
   DIFFS, WAVE_MODS, ETYPES, TOWER_TYPES, RARITY, BUFFS, bufDroneLv, bufShieldLv,
-  MODE_MENU, MODE_PLAY
+  MAX_TOWERS, MODE_MENU, MODE_PLAY
 } from './game.js';
 
 /* ---------- ویوپورت تمام‌صفحه ---------- */
@@ -39,6 +39,269 @@ function drawCircle(x, y, r, fill, stroke, lw) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); }
+}
+
+/** مستطیل گوشه‌گرد (سازگار با مرورگرهای قدیمی‌تر) */
+function roundRect(x, y, w, h, r, fill, stroke, lw) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, rr);
+  else {
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  return { x, y, w, h };
+}
+
+const UI_FONT = '"Baloo Bhaijaan 2", Vazirmatn, Tahoma, sans-serif';
+const NUM_FONT = 'Fredoka, "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
+const TAU = Math.PI * 2;
+
+/**
+ * رسم شکل اختصاصی هر برج/سازه.
+ * هم روی میدان بازی و هم برای تصویر کوچک فروشگاه استفاده می‌شود.
+ */
+export function paintTowerArt(g, type, x, y, angle, scale, tm) {
+  const def = TOWER_TYPES[type] || TOWER_TYPES.gatling;
+  const col = def.color || '#7fd0ff';
+  const a = angle || 0;
+  const t = tm || 0;
+  g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+
+  // سکو و سایه
+  g.save();
+  g.shadowColor = col;
+  g.shadowBlur = 9;
+  g.fillStyle = 'rgba(6,10,20,.92)';
+  g.beginPath(); g.arc(0, 3, 15.5, 0, TAU); g.fill();
+  g.restore();
+  g.globalAlpha = .22; g.fillStyle = col;
+  g.beginPath(); g.arc(0, 3, 12.5, 0, TAU); g.fill();
+  g.globalAlpha = .85; g.strokeStyle = col; g.lineWidth = 1.6;
+  g.beginPath(); g.arc(0, 3, 15, 0, TAU); g.stroke();
+  g.globalAlpha = .10; g.fillStyle = '#fff';
+  g.beginPath(); g.arc(-4, -2, 8, 0, TAU); g.fill();
+  g.globalAlpha = 1;
+
+  switch (def.shape || 'gatling') {
+    case 'gatling': {
+      g.save(); g.rotate(a);
+      for (const off of [-0.17, 0, 0.17]) {
+        g.save(); g.rotate(off);
+        g.fillStyle = '#d8ecff'; g.fillRect(3, -2, 21, 4);
+        g.fillStyle = 'rgba(10,20,36,.55)'; g.fillRect(20, -2, 4, 4);
+        g.restore();
+      }
+      g.fillStyle = col; g.beginPath(); g.arc(0, 0, 7, 0, TAU); g.fill();
+      g.fillStyle = '#0a1220'; g.beginPath(); g.arc(0, 0, 3.2, 0, TAU); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-1.5, -1.5, 1.2, 0, TAU); g.fill();
+      g.restore();
+      break;
+    }
+    case 'frost': {
+      g.save(); g.rotate(t * .45);
+      for (let i = 0; i < 6; i++) {
+        g.rotate(TAU / 6);
+        g.fillStyle = 'rgba(190,248,255,.88)';
+        g.beginPath(); g.moveTo(4, 0); g.lineTo(13, 2.6); g.lineTo(18, 0); g.lineTo(13, -2.6); g.closePath(); g.fill();
+        g.strokeStyle = '#dffaff'; g.lineWidth = .8; g.stroke();
+      }
+      g.fillStyle = '#e9ffff'; g.beginPath(); g.arc(0, 0, 4.6, 0, TAU); g.fill();
+      g.globalAlpha = .65; g.strokeStyle = col; g.lineWidth = 1.3;
+      g.beginPath(); g.arc(0, 0, 8 + Math.sin(t * 3) * .8, 0, TAU); g.stroke();
+      g.restore();
+      break;
+    }
+    case 'sniper': {
+      g.save(); g.rotate(a);
+      g.fillStyle = '#37455e'; g.fillRect(-7, -5, 15, 10);
+      g.fillStyle = '#dce8ff'; g.fillRect(2, -1.4, 31, 2.8);
+      g.fillStyle = col; g.fillRect(19, -2.6, 11, 5.2);
+      g.fillStyle = '#0b111e'; g.fillRect(-3, -7.5, 9, 4.2);
+      g.fillStyle = '#9fe8ff'; g.fillRect(-1, -6.6, 2, 2);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(31, 0, 1.3, 0, TAU); g.fill();
+      g.restore();
+      break;
+    }
+    case 'cannon': {
+      g.save(); g.rotate(a);
+      g.fillStyle = '#5b4024'; g.fillRect(-5, -7.5, 16, 15);
+      g.fillStyle = col; g.fillRect(8, -5.5, 19, 11);
+      g.fillStyle = '#2d2010'; g.beginPath(); g.arc(27, 0, 6.2, 0, TAU); g.fill();
+      g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(27, 0, 3, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(11, -4.4, 12, 1.6);
+      g.restore();
+      break;
+    }
+    case 'laser': {
+      g.save(); g.rotate(a);
+      g.globalAlpha = .22; g.fillStyle = col;
+      g.beginPath(); g.moveTo(2, -10); g.lineTo(28, 0); g.lineTo(2, 10); g.closePath(); g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = '#2b1633'; g.fillRect(-7, -4.5, 12, 9);
+      g.fillStyle = col; g.fillRect(-5, -2.5, 7, 5);
+      g.shadowColor = col; g.shadowBlur = 9;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(19, 0, 3, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(21, -1, 7, 2);
+      g.restore();
+      break;
+    }
+    case 'tesla': {
+      g.save();
+      g.strokeStyle = col; g.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) {
+        g.beginPath(); g.ellipse(0, -2 - i * 4.5, 9 - i * 1.1, 2.6, 0, 0, TAU); g.stroke();
+      }
+      g.fillStyle = '#171231'; g.fillRect(-1.6, -17, 3.2, 19);
+      g.shadowColor = col; g.shadowBlur = 10;
+      g.fillStyle = col; g.beginPath(); g.arc(0, -17, 4.2, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(220,255,255,.9)'; g.lineWidth = 1;
+      for (let k = 0; k < 2; k++) {
+        g.beginPath(); let px = 0, py = -17; g.moveTo(px, py);
+        for (let i = 0; i < 3; i++) { px += (i % 2 ? 1 : -1) * (5 + k * 2); py += 4.5; g.lineTo(px, py); }
+        g.stroke();
+      }
+      g.restore();
+      break;
+    }
+    case 'flame': {
+      g.save(); g.rotate(a);
+      g.fillStyle = '#412515'; g.beginPath(); g.arc(0, 1, 11.5, 0, TAU); g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = col; g.fillRect(4, -4.5, 13, 9);
+      g.fillStyle = '#2a160c'; g.beginPath(); g.arc(17, 0, 3.5, 0, TAU); g.fill();
+      const fl = 5 + Math.sin(t * 13) * 1.8;
+      g.globalAlpha = .9; g.fillStyle = 'rgba(255,140,40,.92)';
+      g.beginPath(); g.ellipse(22, 0, fl, fl * .55, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,235,130,.95)';
+      g.beginPath(); g.arc(22, 0, Math.max(1.6, fl * .4), 0, TAU); g.fill();
+      g.globalAlpha = 1;
+      g.restore();
+      break;
+    }
+    case 'mortar': {
+      g.save(); g.rotate(a);
+      g.fillStyle = '#4a361b'; g.fillRect(-7, -8.5, 15, 17);
+      g.fillStyle = col; g.fillRect(4, -6, 17, 12);
+      g.fillStyle = '#251c0c'; g.beginPath(); g.arc(22, 0, 5.6, 0, TAU); g.fill();
+      g.fillStyle = '#ffd08a'; g.beginPath(); g.arc(22, 0, 2.5, 0, TAU); g.fill();
+      g.fillStyle = '#2b2111'; g.fillRect(-9, -10, 6, 20);
+      g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(7, -4.7, 10, 1.4);
+      g.restore();
+      break;
+    }
+    case 'poison': {
+      g.save();
+      g.fillStyle = 'rgba(9,28,18,.96)'; g.beginPath(); g.arc(0, 2, 13, 0, TAU); g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.8; g.stroke();
+      g.fillStyle = 'rgba(125,255,90,.28)'; g.beginPath(); g.arc(0, 3, 9.4, 0, TAU); g.fill();
+      g.fillStyle = col; g.beginPath(); g.arc(0, 3, 5.6, 0, TAU); g.fill();
+      for (let i = 0; i < 3; i++) {
+        const bx = Math.sin(t * 2.2 + i * 2.1) * 6;
+        const by = -3 - i * 3.4 + Math.sin(t * 3 + i) * 1.4;
+        g.globalAlpha = .8; g.fillStyle = '#c7ffb0';
+        g.beginPath(); g.arc(bx, by, 1.5 + i * .35, 0, TAU); g.fill();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#2e4a30'; g.fillRect(-2, -16, 4, 6);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -16, 2.6, 0, TAU); g.fill();
+      g.restore();
+      break;
+    }
+    case 'pylon': {
+      g.save();
+      for (let i = 0; i < 3; i++) {
+        const aa = i * TAU / 3 + Math.PI / 6;
+        const px = Math.cos(aa) * 10, py = Math.sin(aa) * 7.5 + 1;
+        g.save(); g.translate(px, py); g.rotate(aa + Math.PI / 2);
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, -6.5); g.lineTo(4.2, 3); g.lineTo(-4.2, 3); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(0, -5); g.lineTo(1.4, 0); g.lineTo(-1.4, 0); g.closePath(); g.fill();
+        g.restore();
+      }
+      const pulse = 4.5 + Math.sin(t * 3.2) * 1.4;
+      g.shadowColor = col; g.shadowBlur = 8;
+      g.fillStyle = 'rgba(235,255,255,.9)'; g.beginPath(); g.arc(0, 1, pulse, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+      g.globalAlpha = .7; g.strokeStyle = col; g.lineWidth = 1.3;
+      g.beginPath(); g.arc(0, 1, 9 + Math.sin(t * 3.2) * 1.2, 0, TAU); g.stroke();
+      g.restore();
+      break;
+    }
+    case 'totem': {
+      g.save();
+      g.fillStyle = '#3b2a1b'; g.fillRect(-5, -16, 10, 24);
+      g.fillStyle = '#5a4128'; g.fillRect(-6.5, -4, 13, 4);
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(-5, -4); g.lineTo(-13, 4); g.lineTo(-4, 4); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(5, -4); g.lineTo(13, 4); g.lineTo(4, 4); g.closePath(); g.fill();
+      g.fillStyle = '#1a2430'; g.beginPath(); g.arc(0, -10, 5.4, 0, TAU); g.fill();
+      g.shadowColor = col; g.shadowBlur = 11;
+      g.fillStyle = '#eafff8'; g.beginPath(); g.arc(0, -10, 3, 0, TAU); g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = '#0a1420'; g.beginPath(); g.arc(0, -10, 1.2, 0, TAU); g.fill();
+      g.restore();
+      break;
+    }
+    case 'bank': {
+      g.save();
+      g.fillStyle = 'rgba(58,40,12,.97)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(-13, -10, 26, 21, 5); else g.rect(-13, -10, 26, 21);
+      g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = 'rgba(255,210,74,.14)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(-9, -6.5, 18, 14, 3); else g.rect(-9, -6.5, 18, 14);
+      g.fill();
+      g.fillStyle = col; g.beginPath(); g.arc(0, 1.5, 5.6, 0, TAU); g.fill();
+      g.fillStyle = '#503708'; g.beginPath(); g.arc(0, 1.5, 2.7, 0, TAU); g.fill();
+      g.fillStyle = '#ffe28a'; g.fillRect(-4, -13.5, 8, 4);
+      g.globalAlpha = .7 + Math.sin(t * 4) * .3; g.fillStyle = '#fff6c0';
+      g.beginPath(); g.arc(9, -8, 1.3, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+      g.restore();
+      break;
+    }
+    case 'obelisk':
+    default: {
+      g.save();
+      g.fillStyle = 'rgba(30,20,50,.97)';
+      g.beginPath(); g.moveTo(0, -20); g.lineTo(7, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.lineTo(-7, -8); g.closePath(); g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      const glow = .6 + Math.sin(t * 4) * .3;
+      g.globalAlpha = glow; g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col;
+      g.beginPath(); g.moveTo(0, -14.5); g.lineTo(3.2, -5); g.lineTo(0, 1); g.lineTo(-3.2, -5); g.closePath(); g.fill();
+      g.shadowBlur = 0;
+      g.fillStyle = 'rgba(255,255,255,.8)';
+      g.beginPath(); g.arc(0, -7, 1.4, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+      g.restore();
+      break;
+    }
+  }
+  g.restore();
+}
+
+
+/** رسم اعداد با جهت LTR تا در متن RTL جابه‌جا نشوند */
+function drawNum(txt, x, y) {
+  const d = ctx.direction;
+  ctx.direction = 'ltr';
+  ctx.fillText(txt, x, y);
+  ctx.direction = d;
 }
 
 function drawAmbient(f) {
@@ -170,14 +433,39 @@ export function render() {
     drawCircle(m.x, m.y, m.r, '#ff8a3b', '#ffd24a', 2);
     ctx.restore();
   }
-  // برج‌ها
+  // هاله سازه‌های پشتیبانی و کنترلی
   for (const t of towers) {
-    drawCircle(t.x, t.y, 16, '#182238', t.color, 2);
-    ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.angle || 0);
-    ctx.fillStyle = t.color;
-    ctx.fillRect(0, -3.5, 18, 7);
-    ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fillStyle = '#0d1120'; ctx.fill();
-    ctx.restore();
+    const def = TOWER_TYPES[t.type] || TOWER_TYPES.gatling;
+    const auraR = def.range || t.range || 0;
+    if (def.support) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 2.2);
+      ctx.save();
+      ctx.globalAlpha = 0.045 + pulse * 0.03;
+      ctx.fillStyle = def.color;
+      drawCircle(t.x, t.y, auraR, def.color, null);
+      ctx.globalAlpha = 0.16 + pulse * 0.08;
+      ctx.strokeStyle = def.color; ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 7]); ctx.lineDashOffset = -time * 16;
+      drawCircle(t.x, t.y, auraR, null, def.color, 1.2);
+      ctx.restore();
+    } else if (def.auraSlow && def.auraSlow < 1) {
+      ctx.save();
+      ctx.globalAlpha = 0.05;
+      drawCircle(t.x, t.y, auraR, def.color, null);
+      ctx.globalAlpha = 0.2;
+      ctx.setLineDash([2, 5]); ctx.lineDashOffset = time * 10;
+      drawCircle(t.x, t.y, auraR, null, def.color, 1.1);
+      ctx.restore();
+    } else if (def.income) {
+      ctx.save();
+      ctx.globalAlpha = 0.12 + Math.sin(time * 2.5) * 0.04;
+      drawCircle(t.x, t.y, 22 + Math.sin(time * 2.5) * 2, 'rgba(255,210,74,.45)', null);
+      ctx.restore();
+    }
+  }
+  // برج‌ها و سازه‌ها (شکل اختصاصی هر نوع)
+  for (const t of towers) {
+    paintTowerArt(ctx, t.type, t.x, t.y, t.angle || 0, 1, time);
   }
   // دشمن‌ها
   for (const e of enemies) {
@@ -277,6 +565,7 @@ export function render() {
     }
     if (e.armor > 0) drawCircle(0, 0, e.r + 7, null, 'rgba(160,180,255,0.7)', 1.5);
     if (e.slow > 0) drawCircle(0, 0, e.r + 3, null, 'rgba(120,200,255,0.7)', 2);
+    if (e.burn) drawCircle(0, 0, e.r + 3, null, e.burn.poison ? 'rgba(125,255,90,0.7)' : 'rgba(255,140,60,0.7)', 1.5);
     if (e.hitFlash > 0) drawCircle(0, 0, e.r, 'rgba(255,255,255,' + (e.hitFlash * 6) + ')', null);
     ctx.restore();
     // نوار جان دشمن
@@ -366,126 +655,303 @@ export function render() {
     ctx.fillText(t.txt, t.x, t.y);
   }
   ctx.globalAlpha = 1;
-  // پیش‌نمایش ساخت برج
-  if (placing && state === MODE_PLAY && !paused) {
+  // پیش‌نمایش ساخت برج (روی دسکتاپ؛ در موبایل با لمس مستقیم ساخته می‌شود)
+  if (placing && state === MODE_PLAY && !paused && !document.body.classList.contains('touch')) {
     const t = TOWER_TYPES[placing];
-    let ok = mouse.x > 30 && mouse.x < W - 30 && mouse.y > 30 && mouse.y < H - 30 && towers.length < 10 && coins >= t.cost;
+    let ok = mouse.x > 30 && mouse.x < W - 30 && mouse.y > 30 && mouse.y < H - 30 && towers.length < MAX_TOWERS && coins >= t.cost;
     for (const e of enemies) if (dist2(mouse.x, mouse.y, e.x, e.y) < 50 * 50) ok = false;
     for (const tw of towers) if (dist2(mouse.x, mouse.y, tw.x, tw.y) < 55 * 55) ok = false;
     ctx.globalAlpha = 0.35;
-    drawCircle(mouse.x, mouse.y, t.range, ok ? 'rgba(120,255,150,0.25)' : 'rgba(255,80,80,0.25)', ok ? '#5aff8a' : '#ff5a5a', 2);
-    drawCircle(mouse.x, mouse.y, 16, ok ? 'rgba(90,255,138,0.5)' : 'rgba(255,90,90,0.5)', null);
+    if (t.range > 0) drawCircle(mouse.x, mouse.y, t.range, ok ? 'rgba(120,255,150,0.25)' : 'rgba(255,80,80,0.25)', ok ? '#5aff8a' : '#ff5a5a', 2);
+    ctx.globalAlpha = ok ? 0.7 : 0.35;
+    paintTowerArt(ctx, placing, mouse.x, mouse.y, 0, 1, time);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
 
-  // ===== HUD (بدون لرزش) =====
+  // ===== HUD =====
+  const compactHUD = vw < 1100 || vh < 560;
+  if (compactHUD) {
+    ctx.setTransform(vdpr, 0, 0, vdpr, 0, 0);
+    drawMobileHUD(f);
+  } else {
+    drawDesktopHUD();
+  }
+
+  // ===== پیام بزرگ و شمارش معکوس =====
+  ctx.setTransform(f.s * vdpr, 0, 0, f.s * vdpr, f.ox * vdpr, f.oy * vdpr);
   ctx.textBaseline = 'middle';
-  // سکه وسط
-  drawCircle(W / 2, 26, 10, '#ffd24a', '#b8860b', 2);
-  ctx.font = '700 16px Fredoka, "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd24a';
-  ctx.fillText(en(coins), W / 2 + 16, 27);
-  // موج و مرحله
-  ctx.font = 'bold 13px "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
-  ctx.fillStyle = '#aab6d0';
-  if (phase === 'wave' && !bossActive) {
-    const wm = WAVE_MODS.find(w => w.id === waveMod);
-    ctx.fillText('مرحله ' + fa(level) + ' · موج ' + fa(currentWave) + ' از ' + fa(wavesTotal) + (wm && waveMod !== 'normal' ? ' · ' + wm.icon + wm.name : ''), W / 2, 52);
-  }
-  else if (bossActive)
-    ctx.fillText('مرحله ' + fa(level) + ' · باس!', W / 2, 52);
-  ctx.fillStyle = '#7f8db0'; ctx.font = '600 11px Fredoka, "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
-  ctx.fillText('💀 ' + en(kills), W / 2 + 56, 27);
-  if (combo > 1) {
-    ctx.fillStyle = '#ffd24a'; ctx.font = '700 13px Fredoka, "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
-    ctx.fillText('🔥×' + en(combo), W / 2 + 126, 27);
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(W / 2 + 96, 32, 60, 4);
-    ctx.fillStyle = '#ffd24a';
-    ctx.fillRect(W / 2 + 96, 32, 60 * clamp(comboT / 3, 0, 1), 4);
-  }
-  // نوار جان بازیکن‌ها
-  for (const p of players) {
-    const right = p.id === 1;
-    const bx = right ? W - 160 : 14, by = 14, bw = 146, bh = 14;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(bx, by, bw, bh);
-    const f = clamp(p.hp / p.maxHp, 0, 1);
-    ctx.fillStyle = p.alive ? (f > 0.5 ? '#5aff8a' : (f > 0.25 ? '#ffd24a' : '#ff5a5a')) : '#444';
-    ctx.fillRect(bx + 2, by + 2, (bw - 4) * f, bh - 4);
-    ctx.strokeStyle = p.color; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh);
-    ctx.font = 'bold 12px "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = right ? 'left' : 'right';
-    ctx.fillStyle = p.color;
-    ctx.fillText(p.name, right ? bx + bw + 8 : bx - 8, by + bh / 2);
-  }
-  // نوار باس
-  if (bossActive && bossRef) {
-    const bw = 420, bx = (W - bw) / 2, by = 62;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(bx, by, bw, 16);
-    const f = clamp(bossRef.hp / bossRef.maxHp, 0, 1);
-    const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-    g.addColorStop(0, '#ff3b5c'); g.addColorStop(1, '#ff8a9a');
-    ctx.fillStyle = g; ctx.fillRect(bx + 2, by + 2, (bw - 4) * f, 12);
-    ctx.strokeStyle = '#7a0e24'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 16);
-    ctx.font = 'bold 13px "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-    ctx.fillText('👑 باس مرحله ' + fa(level), W / 2, by - 10);
-  }
-  // نوار XP و سطح
-  if (state !== MODE_MENU) {
-    const xbw = 210, xbx = 14, xby = H - 22;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(xbx, xby, xbw, 12);
-    const xf = clamp(xp / xpNext, 0, 1);
-    const xg2 = ctx.createLinearGradient(xbx, 0, xbx + xbw, 0);
-    xg2.addColorStop(0, '#7d5aff'); xg2.addColorStop(1, '#c3a6ff');
-    ctx.fillStyle = xg2; ctx.fillRect(xbx + 1, xby + 1, (xbw - 2) * xf, 10);
-    ctx.strokeStyle = '#4a3f7a'; ctx.lineWidth = 1.5; ctx.strokeRect(xbx, xby, xbw, 12);
-    ctx.font = '500 9px Fredoka, "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText(en(xp) + ' / ' + en(xpNext), xbx + xbw / 2, xby + 7);
-    ctx.font = 'bold 12px "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'left'; ctx.fillStyle = '#b18cff';
-    ctx.fillText('سطح ' + fa(plv), xbx + xbw + 8, xby + 7);
-    // چیپ باف‌ها
-    let chx = 14, chy = H - 52;
-    for (const id in buffs) {
-      const b = buffs[id], def = BUFFS[id], rar = RARITY[b.rar];
-      const col = rar.color === 'ace' ? 'hsl(' + (time * 300 % 360) + ',100%,65%)' : rar.color;
-      ctx.fillStyle = 'rgba(10,14,26,0.82)';
-      ctx.fillRect(chx, chy, 24, 24);
-      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(chx, chy, 24, 24);
-      ctx.font = '13px "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center';
-      ctx.fillText(def.icon, chx + 12, chy + 13);
-      for (let i = 0; i < 3; i++) {
-        ctx.fillStyle = i < b.lv ? col : 'rgba(255,255,255,0.15)';
-        ctx.beginPath(); ctx.arc(chx + 5 + i * 7, chy + 20, 2, 0, Math.PI * 2); ctx.fill();
-      }
-      if (mouse.x > chx && mouse.x < chx + 24 && mouse.y > chy && mouse.y < chy + 24) {
-        tooltipDraw(def.icon + ' ' + def.name + ' · ' + rar.name + ' · سطح ' + fa(b.lv), def.desc(b.lv, rar.mul), chx + 12, chy - 8);
-      }
-      chx += 28;
-    }
-  }
-  // پیام بزرگ
+  const txtBoost = compactHUD ? clamp(0.72 / f.s, 1, 1.85) : 1;
   if (bannerT > 0) {
     const a = clamp(bannerT / 0.4, 0, 1);
     const sc = 1 + Math.max(0, bannerT - 1.9) * 0.4;
     ctx.save();
     ctx.globalAlpha = a;
     ctx.translate(W / 2, H * 0.3); ctx.scale(sc, sc);
-    ctx.font = '46px Lalezar, "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center';
+    ctx.font = (46 * txtBoost) + 'px Lalezar, "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd24a';
     ctx.shadowColor = '#000'; ctx.shadowBlur = 14;
     ctx.fillText(bannerTxt, 0, 0);
     if (bannerSub) {
-      ctx.font = 'bold 17px "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.fillStyle = '#e8ecf5';
-      ctx.fillText(bannerSub, 0, 58);
+      ctx.font = 'bold ' + (17 * txtBoost) + 'px "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
+      ctx.fillStyle = '#e8ecf5';
+      ctx.fillText(bannerSub, 0, 58 * txtBoost);
     }
     ctx.restore();
   }
-  // شمارش معکوس بین موج‌ها
   if (phase === 'inter' && !paused && state === MODE_PLAY) {
-    ctx.font = '24px Lalezar, "Baloo Bhaijaan 2", Vazirmatn, Tahoma'; ctx.textAlign = 'center';
+    ctx.font = (24 * txtBoost) + 'px Lalezar, "Baloo Bhaijaan 2", Vazirmatn, Tahoma';
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#aab6d0';
     ctx.fillText('⏳ ' + Math.ceil(interT), W / 2, H * 0.55);
+  }
+}
+
+/* ===================== HUD دسکتاپ ===================== */
+function drawDesktopHUD() {
+  ctx.textBaseline = 'middle';
+
+  // سکه / کشته‌ها / کمبو
+  const cy = 24;
+  const coinTxt = fa(coins);
+  ctx.font = '700 15px ' + NUM_FONT;
+  const coinW = 34 + ctx.measureText(coinTxt).width;
+  const killTxt = '💀 ' + fa(kills);
+  ctx.font = '700 11.5px ' + UI_FONT;
+  const killW = ctx.measureText(killTxt).width + 20;
+  const hasCombo = combo > 1;
+  const comboTxt = '🔥×' + fa(combo);
+  ctx.font = '700 12.5px ' + NUM_FONT;
+  const comboW = hasCombo ? ctx.measureText(comboTxt).width + 18 : 0;
+  const totalW = coinW + 5 + killW + (hasCombo ? 5 + comboW : 0);
+  let x = W / 2 - totalW / 2;
+
+  roundRect(x, cy - 13, coinW, 26, 13, 'rgba(7,11,22,.72)', 'rgba(255,210,74,.32)', 1);
+  drawCircle(x + 15, cy, 6.5, '#ffd24a', '#a87400', 1.4);
+  drawCircle(x + 13, cy - 2, 2, 'rgba(255,255,255,.8)', null);
+  ctx.fillStyle = '#ffd24a'; ctx.textAlign = 'left'; ctx.font = '700 15px ' + NUM_FONT;
+  drawNum(coinTxt, x + 26, cy + 0.5);
+  x += coinW + 5;
+
+  roundRect(x, cy - 13, killW, 26, 13, 'rgba(7,11,22,.62)', 'rgba(130,165,255,.16)', 1);
+  ctx.fillStyle = '#a7b5d2'; ctx.textAlign = 'center'; ctx.font = '700 11.5px ' + UI_FONT;
+  drawNum(killTxt, x + killW / 2, cy + 0.5);
+  x += killW + 5;
+
+  if (hasCombo) {
+    roundRect(x, cy - 13, comboW, 26, 13, 'rgba(45,30,8,.78)', 'rgba(255,210,74,.55)', 1);
+    ctx.fillStyle = '#ffd24a'; ctx.textAlign = 'center'; ctx.font = '700 12.5px ' + NUM_FONT;
+    drawNum(comboTxt, x + comboW / 2, cy - 1.5);
+    const cf = clamp(comboT / 3, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    ctx.fillRect(x + 7, cy + 9, comboW - 14, 2.5);
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(x + 7, cy + 9, (comboW - 14) * cf, 2.5);
+  }
+
+  // موج / مرحله
+  let waveTxt = '';
+  if (phase === 'wave' && !bossActive) {
+    const wm = WAVE_MODS.find(w => w.id === waveMod);
+    waveTxt = 'مرحله ' + fa(level) + ' · موج ' + fa(currentWave) + ' از ' + fa(wavesTotal) +
+      (wm && waveMod !== 'normal' ? ' · ' + wm.icon + ' ' + wm.name : '');
+  } else if (bossActive) {
+    waveTxt = 'مرحله ' + fa(level) + ' · باس!';
+  } else if (phase === 'inter') {
+    waveTxt = 'مرحله ' + fa(level) + ' · آماده باش…';
+  }
+  if (waveTxt) {
+    ctx.font = '700 12px ' + UI_FONT;
+    const tw = ctx.measureText(waveTxt).width + 26;
+    roundRect(W / 2 - tw / 2, 43, tw, 21, 10.5, 'rgba(7,11,22,.55)', 'rgba(130,165,255,.13)', 1);
+    ctx.fillStyle = '#aebbd7'; ctx.textAlign = 'center';
+    ctx.fillText(waveTxt, W / 2, 54);
+  }
+
+  // نوار جان بازیکن‌ها
+  const barW = 156, barH = 15;
+  for (const p of players) {
+    const isRight = p.id === 1;
+    const bx = isRight ? W - 14 - barW : 14;
+    const by = 15;
+    ctx.font = '700 11px ' + UI_FONT;
+    ctx.textAlign = isRight ? 'right' : 'left';
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.name + (p.alive ? '' : ' · افتاده'), isRight ? bx + barW : bx, by - 1);
+    roundRect(bx, by + 7, barW, barH, 7.5, 'rgba(6,10,20,.62)', 'rgba(0,0,0,.55)', 1);
+    const fhp = clamp(p.hp / p.maxHp, 0, 1);
+    const col = !p.alive ? '#3a4356' : (fhp > 0.5 ? '#5aff8a' : (fhp > 0.25 ? '#ffd24a' : '#ff5a5a'));
+    roundRect(bx + 2, by + 9, (barW - 4) * fhp, barH - 4, 5.5, col, null);
+    ctx.font = '700 9px ' + NUM_FONT;
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(3,8,14,.82)';
+    drawNum(en(Math.ceil(p.hp)) + ' / ' + en(p.maxHp), bx + barW / 2, by + 15);
+  }
+
+  // نوار باس
+  if (bossActive && bossRef) {
+    const bw = 430, bh = 17, bx = (W - bw) / 2, by = 69;
+    roundRect(bx, by, bw, bh, 8.5, 'rgba(5,8,16,.76)', 'rgba(255,60,90,.45)', 1);
+    const bf = clamp(bossRef.hp / bossRef.maxHp, 0, 1);
+    const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    g.addColorStop(0, '#ff3b5c'); g.addColorStop(1, '#ff8a9a');
+    roundRect(bx + 2, by + 2, (bw - 4) * bf, bh - 4, 6.5, g, null);
+    ctx.font = '700 9.5px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText('👑 باس مرحله ' + fa(level), W / 2, by + bh / 2 + 0.5);
+  }
+
+  // XP و سطح
+  const xbw = 224, xbh = 14, xbx = 14, xby = H - 26;
+  roundRect(xbx, xby, xbw, xbh, 7, 'rgba(5,8,16,.65)', 'rgba(80,70,140,.6)', 1);
+  const xf = clamp(xp / xpNext, 0, 1);
+  const xg = ctx.createLinearGradient(xbx, 0, xbx + xbw, 0);
+  xg.addColorStop(0, '#7d5aff'); xg.addColorStop(1, '#c3a6ff');
+  roundRect(xbx + 1.5, xby + 1.5, (xbw - 3) * xf, xbh - 3, 5.5, xg, null);
+  ctx.font = '600 8px ' + NUM_FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.88)';
+  drawNum(en(xp) + ' / ' + en(xpNext), xbx + xbw / 2, xby + xbh / 2 + 0.5);
+  ctx.font = '700 12px ' + UI_FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#b99aff';
+  ctx.fillText('سطح ' + fa(plv), xbx + xbw + 9, xby + xbh / 2 + 0.5);
+
+  // چیپ باف‌ها
+  const chip = 26, gap = 4;
+  let chx = 14, chy = H - 60;
+  for (const id in buffs) {
+    const b = buffs[id], def = BUFFS[id], rar = RARITY[b.rar];
+    if (!def) continue;
+    if (chx > W - chip - 14) break;
+    const col = rar.color === 'ace' ? 'hsl(' + (time * 300 % 360) + ',100%,65%)' : rar.color;
+    roundRect(chx, chy, chip, chip, 7, 'rgba(8,12,24,.82)', col, 1.4);
+    ctx.font = '13px ' + UI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.fillText(def.icon, chx + chip / 2, chy + 11);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < b.lv ? col : 'rgba(255,255,255,.15)';
+      ctx.beginPath(); ctx.arc(chx + 6 + i * 7, chy + 20.5, 1.9, 0, Math.PI * 2); ctx.fill();
+    }
+    if (mouse.x > chx && mouse.x < chx + chip && mouse.y > chy && mouse.y < chy + chip) {
+      tooltipDraw(def.icon + ' ' + def.name + ' · ' + rar.name + ' · سطح ' + fa(b.lv), def.desc(b.lv, rar.mul), chx + chip / 2, chy - 8);
+    }
+    chx += chip + gap;
+  }
+}
+
+/* ===================== HUD موبایل (خوانا و بدون تداخل) ===================== */
+function drawMobileHUD(f) {
+  const pad = 12;
+  const touchUI = document.body.classList.contains('touch');
+  ctx.textBaseline = 'middle';
+
+  // نوار جان بازیکن‌ها — بالا-چپ و پشت‌سرهم
+  const barW = Math.min(vw * 0.46, 214);
+  let py = 10;
+  for (const p of players.slice().sort((a, b) => a.id - b.id)) {
+    const bh = 20;
+    roundRect(pad, py, barW, bh, 10, 'rgba(5,9,18,.72)', 'rgba(130,165,255,.18)', 1);
+    const fhp = clamp(p.hp / p.maxHp, 0, 1);
+    const col = !p.alive ? '#3b4354' : (fhp > 0.5 ? '#5aff8a' : (fhp > 0.25 ? '#ffd24a' : '#ff5a5a'));
+    roundRect(pad + 2, py + 2, (barW - 4) * fhp, bh - 4, 8, col, null);
+    roundRect(pad + 2, py + 2, 4, bh - 4, 2, p.color, null);
+    ctx.font = '700 10px ' + UI_FONT;
+    ctx.textAlign = 'right'; ctx.fillStyle = p.alive ? '#e7edf9' : '#8f9ab0';
+    ctx.fillText(p.name + (p.alive ? '' : ' · افتاده'), pad + barW - 7, py + bh / 2 + 0.5);
+    ctx.font = '700 8.5px ' + NUM_FONT; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(5,10,16,.85)';
+    drawNum(en(Math.ceil(p.hp)) + '/' + en(p.maxHp), pad + 10, py + bh / 2 + 0.5);
+    py += bh + 5;
+  }
+
+  // ردیف سکه / کشته / کمبو
+  let ix = pad;
+  const iy = py + 7;
+  const coinTxt = fa(coins);
+  ctx.font = '700 13px ' + NUM_FONT;
+  const cw = 32 + ctx.measureText(coinTxt).width;
+  roundRect(ix, iy, cw, 25, 12.5, 'rgba(5,9,18,.7)', 'rgba(255,210,74,.3)', 1);
+  drawCircle(ix + 14, iy + 12.5, 6, '#ffd24a', '#a87400', 1.3);
+  drawCircle(ix + 12, iy + 10.5, 1.8, 'rgba(255,255,255,.85)', null);
+  ctx.fillStyle = '#ffd24a'; ctx.textAlign = 'left'; ctx.font = '700 13px ' + NUM_FONT;
+  drawNum(coinTxt, ix + 25, iy + 13.5);
+  ix += cw + 5;
+
+  const kt = '💀 ' + fa(kills);
+  ctx.font = '700 10.5px ' + UI_FONT;
+  const kw = ctx.measureText(kt).width + 18;
+  roundRect(ix, iy, kw, 25, 12.5, 'rgba(5,9,18,.64)', 'rgba(130,165,255,.14)', 1);
+  ctx.fillStyle = '#a9b7d4'; ctx.textAlign = 'center';
+  drawNum(kt, ix + kw / 2, iy + 13.5);
+  ix += kw + 5;
+
+  if (combo > 1) {
+    const ct = '🔥×' + fa(combo);
+    ctx.font = '700 11.5px ' + NUM_FONT;
+    const ccw = ctx.measureText(ct).width + 18;
+    if (ix + ccw < vw - 66) {
+      roundRect(ix, iy, ccw, 25, 12.5, 'rgba(45,30,8,.8)', 'rgba(255,210,74,.5)', 1);
+      ctx.fillStyle = '#ffd24a'; ctx.textAlign = 'center';
+      drawNum(ct, ix + ccw / 2, iy + 13.5);
+    }
+  }
+
+  // موج / مرحله
+  let waveTxt = '';
+  if (phase === 'wave' && !bossActive) {
+    const wm = WAVE_MODS.find(w => w.id === waveMod);
+    waveTxt = 'مرحله ' + fa(level) + ' · موج ' + fa(currentWave) + '/' + fa(wavesTotal) +
+      (wm && waveMod !== 'normal' ? ' · ' + wm.icon + ' ' + wm.name : '');
+  } else if (bossActive) waveTxt = '';
+  else if (phase === 'inter') waveTxt = 'مرحله ' + fa(level) + ' · آماده باش…';
+  if (waveTxt) {
+    ctx.font = '700 10.5px ' + UI_FONT;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#8fa1c4';
+    ctx.fillText(waveTxt, pad, iy + 38);
+  }
+
+  // چیپ باف‌ها — بالای نوار XP، راست‌چین
+  const xbw = Math.min(vw * 0.5, 236), xbh = 13;
+  const xbx = pad;
+  const xby = touchUI ? vh - 178 : vh - 25;
+  const chip = 26, gap = 4;
+  const perRow = Math.max(4, Math.floor((vw - 2 * pad + gap) / (chip + gap)));
+  let chx = vw - pad - chip, chy = xby - 34;
+  let count = 0;
+  for (const id in buffs) {
+    const b = buffs[id], def = BUFFS[id], rar = RARITY[b.rar];
+    if (!def) continue;
+    if (count >= perRow * 2) break;
+    if (count === perRow) { chx = vw - pad - chip; chy -= chip + gap; }
+    const col = rar.color === 'ace' ? 'hsl(' + (time * 300 % 360) + ',100%,65%)' : rar.color;
+    roundRect(chx, chy, chip, chip, 7, 'rgba(8,12,24,.85)', col, 1.4);
+    ctx.font = '12px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText(def.icon, chx + chip / 2, chy + 11);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < b.lv ? col : 'rgba(255,255,255,.14)';
+      ctx.beginPath(); ctx.arc(chx + 6 + i * 7, chy + 20.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
+    count++;
+    chx -= chip + gap;
+  }
+
+  // نوار XP و سطح
+  const xf = clamp(xp / xpNext, 0, 1);
+  roundRect(xbx, xby, xbw, xbh, 6.5, 'rgba(4,8,15,.7)', 'rgba(90,80,150,.6)', 1);
+  const xg = ctx.createLinearGradient(xbx, 0, xbx + xbw, 0);
+  xg.addColorStop(0, '#7d5aff'); xg.addColorStop(1, '#c3a6ff');
+  roundRect(xbx + 1.5, xby + 1.5, (xbw - 3) * xf, xbh - 3, 5, xg, null);
+  ctx.font = '600 7.5px ' + NUM_FONT; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)';
+  drawNum(en(xp) + ' / ' + en(xpNext), xbx + xbw / 2, xby + xbh / 2 + 0.5);
+  ctx.font = '700 10.5px ' + UI_FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#b99aff';
+  ctx.fillText('سطح ' + fa(plv), xbx + xbw + 8, xby + xbh / 2 + 0.5);
+
+  // نوار باس
+  if (bossActive && bossRef) {
+    const bw = Math.min(vw - 24, 430), bh = 16;
+    const bx = (vw - bw) / 2;
+    const by = f.oy > 130 ? f.oy - 24 : 78;
+    roundRect(bx, by, bw, bh, 8, 'rgba(5,8,16,.78)', 'rgba(255,60,90,.45)', 1);
+    const bf = clamp(bossRef.hp / bossRef.maxHp, 0, 1);
+    const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    g.addColorStop(0, '#ff3b5c'); g.addColorStop(1, '#ff8a9a');
+    roundRect(bx + 2, by + 2, (bw - 4) * bf, bh - 4, 6, g, null);
+    ctx.font = '700 9px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText('👑 باس مرحله ' + fa(level), vw / 2, by + bh / 2 + 0.5);
   }
 }

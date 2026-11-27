@@ -33,6 +33,9 @@ export let players = [], enemies = [], bullets = [], ebullets = [], towers = [],
   coinsArr = [], hearts = [], particles = [], dmgTexts = [],
   xpOrbs = [], meteors = [], beams = [], rings = [];
 
+/** حداکثر تعداد برج/سازه روی نقشه */
+export const MAX_TOWERS = 14;
+
 export let bannerTxt = '', bannerSub = '', bannerT = 0, overT = 0;
 export let rewardCards = [], buffChoices = [], overStats = null;
 export let luLucky = false;
@@ -100,10 +103,62 @@ export const ETYPES = {
   healer: { hp: 36, speed: 62, r: 17, dmg: 8, coins: 9, xp: 6, color: '#5affd2' }
 };
 export const TOWER_TYPES = {
-  gatling: { name: 'برج گاتلینگ', desc: 'آتش سریع', cost: 50, range: 220, dmg: 6, rate: 5, color: '#7fd0ff', icon: '🌀' },
-  frost: { name: 'برج یخی', desc: 'کُند کردن دشمن', cost: 70, range: 185, dmg: 3, rate: 2.5, slow: true, color: '#8fe8ff', icon: '❄️' },
-  sniper: { name: 'برج تکتیرانداز', desc: 'برد بلند، ضربه سنگین', cost: 90, range: 390, dmg: 30, rate: 1.2, color: '#ff7fd0', icon: '🎯' },
-  cannon: { name: 'برج توپ', desc: 'انفجار منطقه‌ای', cost: 130, range: 240, dmg: 20, rate: 1.5, splash: 80, color: '#ffb347', icon: '💣' }
+  gatling: {
+    name: 'برج گاتلینگ', desc: 'آتش سریع و ارزان', tag: 'سریع', cat: 'atk', shape: 'gatling',
+    cost: 50, range: 220, dmg: 6, rate: 5, color: '#7fd0ff', icon: '🌀'
+  },
+  frost: {
+    name: 'برج یخی', desc: 'کُند کردن دشمنان', tag: 'کندکننده', cat: 'ctrl', shape: 'frost',
+    cost: 70, range: 185, dmg: 3, rate: 2.5, slow: true, color: '#8fe8ff', icon: '❄️'
+  },
+  sniper: {
+    name: 'تک‌تیرانداز', desc: 'برد بلند، ضربه سنگین', tag: 'تک‌شات', cat: 'atk', shape: 'sniper',
+    cost: 90, range: 390, dmg: 30, rate: 1.2, color: '#ff7fd0', icon: '🎯'
+  },
+  cannon: {
+    name: 'برج توپ', desc: 'انفجار منطقه‌ای', tag: 'انفجاری', cat: 'atk', shape: 'cannon',
+    cost: 130, range: 240, dmg: 20, rate: 1.5, splash: 80, color: '#ffb347', icon: '💣'
+  },
+  laser: {
+    name: 'برج لیزری', desc: 'پرتو نافذ و پرشتاب', tag: 'نافذ', cat: 'atk', shape: 'laser',
+    cost: 110, range: 300, dmg: 4.5, rate: 7.5, pierce: 2, color: '#ff6ad5', icon: '🔆',
+    bulletR: 3, bulletSpeed: 760, bulletLife: 1.1
+  },
+  tesla: {
+    name: 'برج صاعقه', desc: 'برق زنجیره‌ای بین دشمنان', tag: 'زنجیره‌ای', cat: 'atk', shape: 'tesla',
+    cost: 165, range: 215, dmg: 14, rate: 1.7, chain: 3, color: '#a78bfa', icon: '⚡'
+  },
+  flame: {
+    name: 'شعله‌انداز', desc: 'سوزاندن دشمنان نزدیک', tag: 'سوزان', cat: 'atk', shape: 'flame',
+    cost: 120, range: 155, dmg: 5, rate: 6, splash: 65, burn: 7, color: '#ff8a3b', icon: '🔥',
+    bulletR: 5, bulletSpeed: 520, bulletLife: 0.8
+  },
+  mortar: {
+    name: 'خمپاره‌انداز', desc: 'انفجار سنگین و برد بلند', tag: 'برد بلند', cat: 'atk', shape: 'mortar',
+    cost: 175, range: 350, dmg: 42, rate: 0.8, splash: 115, color: '#f59e0b', icon: '🚀',
+    bulletR: 7, bulletSpeed: 260, bulletLife: 2.6
+  },
+  poison: {
+    name: 'برج سمی', desc: 'زهر تدریجی و کندی', tag: 'سمی', cat: 'ctrl', shape: 'poison',
+    cost: 105, range: 235, dmg: 4, rate: 2.4, slow: true, poison: 9, color: '#7dff5a', icon: '🧪',
+    bulletR: 6, bulletSpeed: 380, bulletLife: 1.8
+  },
+  slowfield: {
+    name: 'میدان یخ', desc: 'کند کردن همه در محدوده', tag: 'کنترل', cat: 'ctrl', shape: 'pylon',
+    cost: 140, range: 175, auraSlow: 0.55, color: '#63e6ff', icon: '🧊'
+  },
+  totem: {
+    name: 'توتم قدرت', desc: 'تقویت خسارت برج‌های نزدیک', tag: 'پشتیبان', cat: 'sup', shape: 'totem',
+    cost: 135, range: 175, support: 0.18, color: '#5affd2', icon: '🗿'
+  },
+  bank: {
+    name: 'خزانه', desc: 'تولید سکه در طول زمان', tag: 'سودده', cat: 'sup', shape: 'bank',
+    cost: 150, range: 0, income: 16, incomeRate: 6, color: '#ffd24a', icon: '🏦'
+  },
+  obelisk: {
+    name: 'ستون انرژی', desc: 'موج انفجاری دوره‌ای', tag: 'موجی', cat: 'sup', shape: 'obelisk',
+    cost: 185, range: 160, dmg: 24, rate: 0.75, pulse: true, color: '#b06bff', icon: '💠'
+  }
 };
 export const SHOP_UPGRADES = [
   { id: 'dmg', name: '⚔️ آسیب +۲۵٪', desc: 'خسارت شلیک بازیکن‌ها', cost: 60, apply() { dmgMul *= 1.25; } },
@@ -511,7 +566,13 @@ export function update(dt) {
     if (bufAuraR > 0) {
       for (const p of players) if (p.alive && dist2(e.x, e.y, p.x, p.y) < bufAuraR * bufAuraR) { auraSlow = true; break; }
     }
-    const spMul = (e.slow > 0 ? 0.55 : 1) * (auraSlow ? 0.62 : 1);
+    let fieldSlow = 1;
+    for (const t of towers) {
+      if (t.auraSlow && t.auraSlow < 1 && dist2(e.x, e.y, t.x, t.y) < t.range * t.range) {
+        fieldSlow = Math.min(fieldSlow, t.auraSlow);
+      }
+    }
+    const spMul = (e.slow > 0 ? 0.55 : 1) * (auraSlow ? 0.62 : 1) * fieldSlow;
     let tx = null, ty = null, td = 1e9;
     for (const p of players) {
       if (p.alive) { const d = dist2(e.x, e.y, p.x, p.y); if (d < td) { td = d; tx = p.x; ty = p.y; } }
@@ -692,23 +753,79 @@ export function update(dt) {
     }
   }
 
-  // --- برج‌ها ---
+  // --- برج‌ها و سازه‌ها ---
   for (const t of towers) {
     t.fireCd -= dt;
-    const e = nearestEnemy(t.x, t.y, t.range);
-    if (e) {
-      t.angle = Math.atan2(e.y - t.y, e.x - t.x);
-      if (t.fireCd <= 0) {
-        t.fireCd = 1 / t.rate;
-        const a = t.angle;
-        bullets.push({
-          id: newId(), x: t.x, y: t.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420,
-          dmg: t.dmg * towerDmgMul * bufTower, r: 5, color: t.color, from: 't', life: 2,
-          slow: t.slow ? 1.2 : 0, splash: t.splash || 0, pierce: bufPierce, hit: []
-        });
-        SFX.shoot('tower');
+
+    // خزانه: تولید سکه
+    if (t.income) {
+      t.incomeCd -= dt;
+      if (t.incomeCd <= 0) {
+        t.incomeCd = t.incomeRate;
+        coins += t.income;
+        dmgTexts.push({ x: t.x, y: t.y - 24, txt: '+ ' + fa(t.income) + ' 🪙', color: '#ffd24a', life: 1.1 });
+        rings.push({ x: t.x, y: t.y, r: 8, maxR: 42, color: '#ffd24a', life: 0.45, maxLife: 0.45 });
+        SFX.coin();
       }
+      continue;
     }
+
+    // سازه‌های پشتیبانی/کنترلی شلیک نمی‌کنند
+    if (t.support) continue;
+    if (t.auraSlow && t.auraSlow < 1) continue;
+
+    const dmgT = t.dmg * towerDmgMul * bufTower * towerSupportMul(t);
+
+    // ستون انرژی: موج انفجاری دوره‌ای
+    if (t.pulse) {
+      if (t.fireCd <= 0) {
+        let any = false;
+        for (const e of enemies) {
+          if (e.hp > 0 && dist2(t.x, t.y, e.x, e.y) < t.range * t.range) {
+            hitEnemy(e, dmgT);
+            any = true;
+          }
+        }
+        if (any) {
+          t.fireCd = 1 / Math.max(0.1, t.rate);
+          rings.push({ x: t.x, y: t.y, r: 16, maxR: t.range, color: t.color, life: 0.55, maxLife: 0.55 });
+          SFX.shoot('tower');
+        }
+      }
+      continue;
+    }
+
+    const e = nearestEnemy(t.x, t.y, t.range);
+    if (!e) continue;
+    t.angle = Math.atan2(e.y - t.y, e.x - t.x);
+    if (t.fireCd > 0) continue;
+    t.fireCd = 1 / Math.max(0.1, t.rate);
+
+    // صاعقه: برق زنجیره‌ای
+    if (t.chain) {
+      const targets = enemies
+        .filter(en => en.hp > 0 && dist2(t.x, t.y, en.x, en.y) < t.range * t.range)
+        .sort((a, b) => dist2(t.x, t.y, a.x, a.y) - dist2(t.x, t.y, b.x, b.y))
+        .slice(0, t.chain);
+      let fx1 = t.x, fy1 = t.y;
+      targets.forEach((en, i) => {
+        hitEnemy(en, dmgT * Math.max(0.45, 1 - i * 0.22));
+        beams.push({ x1: fx1, y1: fy1, x2: en.x, y2: en.y, life: 0.22 });
+        fx1 = en.x; fy1 = en.y;
+      });
+      SFX.shoot('tower');
+      continue;
+    }
+
+    const a = t.angle;
+    const speed = t.bulletSpeed || 420;
+    bullets.push({
+      id: newId(), x: t.x, y: t.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      dmg: dmgT, r: t.bulletR || 5, color: t.color, from: 't', life: t.bulletLife || 2,
+      slow: t.slow ? 1.2 : 0, splash: t.splash || 0, pierce: bufPierce + (t.pierce || 0),
+      burn: t.burn || 0, poison: t.poison || 0, hit: []
+    });
+    SFX.shoot('tower');
   }
 
   // --- گلوله بازیکن/برج ---
@@ -719,11 +836,13 @@ export function update(dt) {
     if (!dead) {
       for (const e of enemies) {
         if (e.hp <= 0 || b.hit.includes(e)) continue;
-        if (dist2(b.x, b.y, e.x, e.y) < (e.r + 5) * (e.r + 5)) {
+        if (dist2(b.x, b.y, e.x, e.y) < (e.r + (b.r || 5)) * (e.r + (b.r || 5))) {
           hitEnemy(e, b.dmg);
           if (b.slow > 0) e.slow = 1.2;
           if (b.splash > 0) explode(b.x, b.y, b.splash, b.dmg);
-          if (bufBurn > 0) e.burn = { dps: bufBurn, t: 2.5 };
+          if (b.burn > 0) applyDot(e, b.burn, 2.5, false);
+          if (b.poison > 0) applyDot(e, b.poison, 4, true);
+          if (bufBurn > 0) applyDot(e, bufBurn, 2.5, false);
           if (bufLife > 0 && b.from !== 't') {
             const heal = Math.min(6, b.dmg * bufLife);
             for (const p of players) if (p.alive) p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -865,6 +984,26 @@ function fireBullets(x, y, aim, count, dmg, speed, r, from) {
   }
 }
 
+/** مجموع بونوس توتم‌های نزدیک برای یک برج (حداکثر ۱٫۷۵ برابر) */
+function towerSupportMul(t) {
+  let mul = 1;
+  for (const s of towers) {
+    if (s === t || !s.support) continue;
+    if (dist2(t.x, t.y, s.x, s.y) < s.range * s.range) mul += s.support;
+  }
+  return Math.min(mul, 1.75);
+}
+
+/** اعمال/ترکیب خسارت تدریجی روی دشمن */
+function applyDot(e, dps, dur, poison) {
+  const cur = e.burn;
+  e.burn = {
+    dps: Math.max(dps, cur ? cur.dps : 0),
+    t: Math.max(dur, cur ? cur.t : 0),
+    poison: !!poison || !!(cur && cur.poison)
+  };
+}
+
 function hitEnemy(e, dmg) {
   if (e.armor > 0) dmg *= (1 - e.armor);
   let crit = false;
@@ -992,7 +1131,7 @@ export function selectTower(k) {
 export function tryPlaceAt(x, y, type) {
   const t = TOWER_TYPES[type || placing];
   if (!t) return;
-  const ok = (x > 30 && x < W - 30 && y > 30 && y < H - 30 && towers.length < 10);
+  const ok = (x > 30 && x < W - 30 && y > 30 && y < H - 30 && towers.length < MAX_TOWERS);
   if (ok) {
     for (const e of enemies) if (dist2(x, y, e.x, e.y) < 50 * 50) { denyAt(x, y); return; }
     for (const tw of towers) if (dist2(x, y, tw.x, tw.y) < 55 * 55) { denyAt(x, y); return; }
@@ -1000,10 +1139,17 @@ export function tryPlaceAt(x, y, type) {
   if (!ok || coins < t.cost) { denyAt(x, y); return; }
   coins -= t.cost;
   towers.push({
-    id: newId(), x, y, type: type || placing, range: t.range, dmg: t.dmg, rate: t.rate,
-    color: t.color, slow: !!t.slow, splash: t.splash || 0, fireCd: 0.5, angle: 0
+    id: newId(), x, y, type: type || placing,
+    range: t.range, dmg: t.dmg || 0, rate: t.rate || 1, color: t.color,
+    slow: !!t.slow, splash: t.splash || 0, pierce: t.pierce || 0,
+    burn: t.burn || 0, poison: t.poison || 0, chain: t.chain || 0,
+    support: t.support || 0, auraSlow: t.auraSlow || 1,
+    income: t.income || 0, incomeRate: t.incomeRate || 6, incomeCd: 2.5,
+    pulse: !!t.pulse, bulletR: t.bulletR || 5,
+    bulletSpeed: t.bulletSpeed || 420, bulletLife: t.bulletLife || 2,
+    fireCd: 0.4, angle: 0
   });
-  spark(x, y, '#7fd0ff', 14);
+  spark(x, y, t.color, 14);
   fx('buy');
   placing = null;
 }
@@ -1137,9 +1283,9 @@ function showReward() {
 
 function finishGameOver() {
   state = MODE_OVER;
-  const best = +localStorage.getItem('arena_best') || 0;
+  const best = +localStorage.getItem('towerrush_best') || +localStorage.getItem('arena_best') || 0;
   const isBest = score > best;
-  if (isBest) localStorage.setItem('arena_best', score);
+  if (isBest) localStorage.setItem('towerrush_best', score);
   overStats = {
     score, isBest, level, wave: currentWave, kills,
     buffs: Object.keys(buffs).length, plv, maxCombo,
@@ -1170,9 +1316,10 @@ function spark(x, y, color, n, sp) {
 /* ===================== اسنپ‌شات آنلاین ===================== */
 const ETYPE_IDX = { grunt: 0, fast: 1, tank: 2, spitter: 3, splitter: 4, mini: 5, bomber: 6, charger: 7, healer: 8, boss: 9 };
 const ETYPE_NAMES = ['grunt', 'fast', 'tank', 'spitter', 'splitter', 'mini', 'bomber', 'charger', 'healer', 'boss'];
-const TOWER_IDX = { gatling: 0, frost: 1, sniper: 2, cannon: 3 };
-const TOWER_NAMES = ['gatling', 'frost', 'sniper', 'cannon'];
-const PAL = ['#fff', '#7fd0ff', '#8fe8ff', '#ff7fd0', '#ffb347', '#7dffa0', '#5aff8a', '#ff5a7a', '#ffd24a'];
+const TOWER_NAMES = Object.keys(TOWER_TYPES);
+const TOWER_IDX = Object.fromEntries(TOWER_NAMES.map((k, i) => [k, i]));
+const PAL = ['#fff', '#7fd0ff', '#8fe8ff', '#ff7fd0', '#ffb347', '#7dffa0', '#5aff8a', '#ff5a7a', '#ffd24a',
+  '#ff6ad5', '#a78bfa', '#ff8a3b', '#f59e0b', '#63e6ff', '#5affd2', '#b06bff'];
 
 export function buildSnapshot() {
   const ci = c => { const i = PAL.indexOf(c); return i >= 0 ? i : 0; };

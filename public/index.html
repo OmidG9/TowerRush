@@ -4,43 +4,80 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
-<title>⚔️ جنگ برج‌ها</title>
+<title>⚔️ TowerRush — جنگ برج‌ها</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="wrap"><canvas id="game" width="960" height="600"></canvas></div>
+<div id="wrap"><canvas id="game" width="960" height="600" role="img" aria-label="میدان بازی TowerRush"></canvas></div>
+
+<!-- نوار ساخت برج (موبایل و دسکتاپ) -->
+<div id="placeBar" class="hidden" role="status">
+  <span id="placeTxt">🏰 روی نقشه ضربه بزن</span>
+  <button id="placeCancel" type="button" aria-label="انصراف از ساخت">✕</button>
+</div>
+
+<!-- دکمه فروشگاه (وقتی پنل بسته است) -->
+<button id="shopToggle" class="hidden" type="button" aria-label="باز کردن فروشگاه">
+  <span class="st-icon">🛒</span>
+  <span class="st-label">فروشگاه</span>
+  <span class="st-wallet" id="shopCoins">💰 ۰</span>
+</button>
 
 <!-- پنل فروشگاه -->
-<button id="shopToggle" class="hidden" title="نمایش/مخفی کردن فروشگاه">🛒</button>
-<div id="shop" class="hidden">
-  <div class="shop-head"><b>🛒 فروشگاه</b><span class="wallet" id="wallet">💰 ۰</span></div>
-  <div class="group">🏰 برج‌ها — انتخاب کن و روی نقشه کلیک کن</div>
-  <div id="towerBtns"></div>
-  <div class="group">⚔️ ارتقاها (برای هر دو بازیکن)</div>
-  <div id="upgBtns"></div>
-</div>
+<aside id="shop" class="hidden" aria-label="فروشگاه">
+  <div class="shop-head">
+    <span class="shop-title">🛒 <b>فروشگاه</b></span>
+    <span class="tower-cap" id="towerCap">🏰 ۰/۱۴</span>
+    <span class="wallet" id="wallet">💰 ۰</span>
+    <button class="shop-close" id="shopClose" type="button" aria-label="بستن فروشگاه">✕</button>
+  </div>
+  <div class="shop-body">
+    <div class="shop-paused-note">⏸ بازی موقتاً متوقف است</div>
+    <div id="shopTabs" class="shop-tabs" role="tablist" aria-label="دسته‌بندی سازه‌ها"></div>
+    <div class="shop-hint">یک گزینه را انتخاب کن، بعد روی نقشه ضربه بزن</div>
+    <div id="towerBtns"></div>
+  </div>
+</aside>
 
 <!-- منوی اصلی -->
 <div class="overlay" id="menu">
   <div class="box menu-box">
-    <div class="logo-ic">⚔️</div>
-    <h1>جنگ برج‌ها</h1>
-    <div class="sub">در برابر موج دشمنان زنده بمان، سکه جمع کن، برج بساز و باس هر مرحله را نابود کن!</div>
-    <div class="sub" style="margin-bottom:4px">🎯 سختی بازی</div>
-    <div id="diffBtns"></div>
+    <div class="menu-hero">
+      <div class="logo-ic">⚔️</div>
+      <div class="kicker">TOWER WARS</div>
+      <h1>TowerRush</h1>
+      <div class="sub">در برابر موج دشمنان زنده بمان، سکه جمع کن، برج بساز و باس هر مرحله را نابود کن!</div>
+    </div>
+    <div class="field">
+      <div class="field-label">🎯 سختی بازی</div>
+      <div id="diffBtns"></div>
+    </div>
     <div class="mode-btns">
-      <button class="big primary" id="btn1p">🎮 شروع بازی <small>یک‌نفره</small></button>
-      <button class="big" id="btn2p">👥 دونفره <small>WASD + فلش‌ها</small></button>
-      <button class="big" id="btnAI">🤖 با کامپیوتر <small>هم‌تیمی هوشمند</small></button>
-      <button class="big" id="btnOnline">🌐 آنلاین <small>با کد اتاق</small></button>
+      <button class="big primary mode-btn" id="btn1p" type="button">
+        <span class="mi">🎮</span>
+        <span class="mt"><b>شروع بازی</b><small>یک‌نفره</small></span>
+      </button>
+      <button class="big mode-btn" id="btn2p" type="button">
+        <span class="mi">👥</span>
+        <span class="mt"><b>دونفره</b><small>WASD + فلش‌ها</small></span>
+      </button>
+      <button class="big mode-btn" id="btnAI" type="button">
+        <span class="mi">🤖</span>
+        <span class="mt"><b>با کامپیوتر</b><small>هم‌تیمی هوشمند</small></span>
+      </button>
+      <button class="big mode-btn wide" id="btnOnline" type="button">
+        <span class="mi">🌐</span>
+        <span class="mt"><b>بازی آنلاین</b><small>با کد اتاق، با دوستت بازی کن</small></span>
+      </button>
     </div>
     <details class="help">
       <summary>راهنمای کنترل‌ها و نکات</summary>
       <b>بازیکن ۱:</b> حرکت با <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — شلیک خودکار است<br>
       <b>بازیکن ۲ (دونفره محلی):</b> حرکت با <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><br>
+      📱 روی موبایل: جویاستیک پایین-چپ، فروشگاه پایین-راست<br>
       🤖 در حالت «بازی با کامپیوتر» یک هم‌تیمی هوشمند کنار تو می‌جنگد<br>
       🌐 در حالت آنلاین: یک نفر اتاق می‌سازد و کد را به نفر دیگر می‌دهد — میزبان شبیه‌سازی را اجرا می‌کند<br>
-      <kbd>P</kbd> توقف · <kbd>M</kbd> قطع صدا · خرید برج و ارتقا با ماوس از فروشگاه<br>
+      <kbd>P</kbd> توقف · <kbd>M</kbd> قطع صدا · خرید برج و سازه از فروشگاه<br>
       💡 در دونفره اگر یک نفر بیفتد، نفر دیگر می‌تواند زنده نگهش دارد تا برگردد!<br>
       ⭐ هر دشمن کره XP می‌ریزد؛ با هر ارتقای سطح از بین ۳ باف (معمولی، کمیاب، حماسی، افسانه‌ای، آس) انتخاب کن!<br>
       👑 دشمنان طلایی «نخبه»‌اند: XP بیشتر ولی خیلی خطرناک‌تر · 🔥 کشتن پشت‌سرهم = کمبو و امتیاز بیشتر!
@@ -51,17 +88,21 @@
 
 <!-- توقف -->
 <div class="overlay hidden" id="pause">
-  <div class="box">
-    <h1>⏸️ توقف</h1>
-    <button class="big primary" id="btnResume">▶️ ادامه بازی</button>
-    <button class="big" id="btnQuit">🏠 بازگشت به منو</button>
+  <div class="box pause-box">
+    <div class="ov-ic">⏸️</div>
+    <h1>توقف</h1>
+    <div class="sub">بازی متوقف شد — هر وقت آماده بودی ادامه بده</div>
+    <button class="big primary" id="btnResume" type="button">▶️ ادامه بازی</button>
+    <button class="big" id="btnQuit" type="button">🏠 بازگشت به منو</button>
+    <div class="ov-hint"><kbd>P</kbd> یا <kbd>Esc</kbd> برای ادامه</div>
   </div>
 </div>
 
 <!-- جایزه بعد از باس -->
 <div class="overlay hidden" id="reward">
   <div class="box">
-    <h1>🎁 جایزه!</h1>
+    <div class="ov-ic">🎁</div>
+    <h1>جایزه!</h1>
     <div class="sub" id="rewardTxt"></div>
     <div id="cards"></div>
   </div>
@@ -70,7 +111,8 @@
 <!-- ارتقای سطح — انتخاب باف -->
 <div class="overlay hidden" id="levelup">
   <div class="box">
-    <h1>⬆️ ارتقای سطح!</h1>
+    <div class="ov-ic">⬆️</div>
+    <h1>ارتقای سطح!</h1>
     <div class="sub" id="luSub"></div>
     <div id="luCards"></div>
   </div>
@@ -79,30 +121,34 @@
 <!-- پایان بازی -->
 <div class="overlay hidden" id="gameover">
   <div class="box">
-    <h1>💀 پایان بازی</h1>
+    <div class="ov-ic">💀</div>
+    <h1>پایان بازی</h1>
     <div class="stats" id="goStats"></div>
-    <button class="big primary" id="btnAgain">🔄 بازی دوباره</button>
-    <button class="big" id="btnMenu">🏠 منوی اصلی</button>
+    <button class="big primary" id="btnAgain" type="button">🔄 بازی دوباره</button>
+    <button class="big" id="btnMenu" type="button">🏠 منوی اصلی</button>
   </div>
 </div>
 
 <!-- بازی آنلاین -->
 <div class="overlay hidden" id="online">
   <div class="box">
-    <h1>🌐 بازی آنلاین</h1>
+    <div class="ov-ic">🌐</div>
+    <h1>بازی آنلاین</h1>
     <div id="onlineMenu">
-      <div class="sub">اتاق بساز و کد را به دوستت بده، یا با کد وارد اتاق شو</div>
-      <button class="big primary" id="btnCreate">➕ ساخت اتاق</button>
+      <div class="sub">با یک دوست، روی یک تیم، در برابر موج دشمنان!</div>
+      <button class="big primary" id="btnCreate" type="button">➕ ساخت اتاق</button>
+      <div class="or"><span>یا با کد وارد شو</span></div>
       <div class="joinRow">
-        <input id="codeInput" maxlength="4" placeholder="کد ۴ حرفی" autocomplete="off">
-        <button class="big" id="btnJoin" style="width:auto">🚪 پیوستن</button>
+        <input id="codeInput" maxlength="4" placeholder="کد ۴ حرفی" autocomplete="off" spellcheck="false" autocapitalize="characters" dir="ltr">
+        <button class="big" id="btnJoin" type="button">🚪 پیوستن</button>
       </div>
-      <button class="big" id="btnOnlineBack">⬅️ بازگشت</button>
+      <button class="big ghost" id="btnOnlineBack" type="button">⬅️ بازگشت</button>
     </div>
     <div id="onlineWait" class="hidden">
       <div class="sub" id="waitTxt">در حال اتصال…</div>
-      <div><span id="codeBox"></span></div>
-      <button class="big" id="btnCancelOnline">انصراف</button>
+      <div class="code-wrap"><span id="codeBox"></span></div>
+      <p class="code-tip" id="codeTip">این کد را به دوستت بده تا با هم بازی کنید</p>
+      <button class="big" id="btnCancelOnline" type="button">انصراف</button>
     </div>
   </div>
 </div>
@@ -112,10 +158,16 @@
 
 <!-- کنترل لمسی موبایل -->
 <div id="touchBtns">
-  <button id="mMute" title="صدا">🔊</button>
-  <button id="mPause" title="توقف">⏸️</button>
+  <button id="mPause" type="button" title="توقف" aria-label="توقف">⏸️</button>
+  <button id="mMute" type="button" title="صدا" aria-label="قطع صدا">🔊</button>
 </div>
-<div id="joyBase"><div id="joyKnob"></div></div>
+<div id="joyBase" aria-hidden="true">
+  <span class="joy-dir up">▲</span>
+  <span class="joy-dir down">▼</span>
+  <span class="joy-dir left">◀</span>
+  <span class="joy-dir right">▶</span>
+  <div id="joyKnob"><span>✦</span></div>
+</div>
 
 <script type="module" src="js/main.js"></script>
 </body>

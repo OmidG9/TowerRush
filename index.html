@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070b18">
-<title>⚔️ جنگ برج‌ها</title>
+<title>⚔️ TowerRush — جنگ برج‌ها</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
 <style>
 /* ===== فونت های بانمک - تعبیه شده ===== */
@@ -172,7 +172,7 @@ body.touch #touchBtns{display:flex}
 <div class="overlay" id="menu">
   <div class="box menu-box">
     <div class="logo-ic">⚔️</div>
-    <h1>جنگ برج‌ها</h1>
+    <h1>TowerRush</h1>
     <div class="sub menu-sub">زنده بمان، سکه جمع کن و باس‌ها را نابود کن!</div>
     <div class="sub menu-label">🎯 سختی بازی</div>
     <div id="diffBtns"></div>
@@ -1501,9 +1501,9 @@ function showReward(){
 }
 function finishGameOver(){
   state=MODE_OVER;
-  const best=+localStorage.getItem('arena_best')||0;
+  const best=+localStorage.getItem('towerrush_best')||+localStorage.getItem('arena_best')||0;
   const isBest=score>best;
-  if(isBest)localStorage.setItem('arena_best',score);
+  if(isBest)localStorage.setItem('towerrush_best',score);
   $('#goStats').innerHTML=
     '🏆 امتیاز: <b>'+fa(score)+'</b>'+(isBest?' <span style="color:#5aff8a">(رکورد جدید!)</span>':'')+'<br>'+
     '📈 مرحله: <b>'+fa(level)+'</b> · موج: <b>'+fa(currentWave)+'</b><br>'+
@@ -2027,7 +2027,7 @@ document.addEventListener('click',()=>initAudio(),{once:true});
 document.addEventListener('keydown',()=>initAudio(),{once:true});
 addEventListener('resize',fitCanvas);
 
-const bs=localStorage.getItem('arena_best');
+const bs=localStorage.getItem('towerrush_best')||localStorage.getItem('arena_best');
 $('#bestScore').textContent=bs?('🏆 رکورد تو: '+fa(+bs)):'هنوز رکوردی ثبت نشده — اولین قهرمان باش!';
 
 function buildDiffBtns(){

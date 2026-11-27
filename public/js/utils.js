@@ -19,4 +19,4 @@ export const dist2 = (x1, y1, x2, y2) => {
 };
 
 /** موقعیت ماوس (main آن را پر می‌کند، render و game می‌خوانند) */
-export const mouse = { x: 0, y: 0 };
+export const mouse = { x: W / 2, y: H / 2 };

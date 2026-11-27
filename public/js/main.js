@@ -3,7 +3,7 @@
  * و اتصال حالت آنلاین (میزبان/میهمان) با اینترپولیشن اسنپ‌شات‌ها.
  */
 import { W, H, clamp, mouse } from './utils.js';
-import { initAudio, toggleMute } from './audio.js';
+import { initAudio, toggleMute, isMuted } from './audio.js';
 import { net } from './net.js';
 import { setCanvas, setViewport, getFit, render } from './render.js';
 import * as ui from './ui.js';
@@ -26,9 +26,16 @@ function resizeCanvas() {
   cv.width = Math.max(1, Math.round(r.width * dpr));
   cv.height = Math.max(1, Math.round(r.height * dpr));
   setViewport(r.width, r.height, dpr);
+  // محدوده میدان بازی برای چیدمان HUD و پنل موبایل
+  const f = getFit();
+  const root = document.documentElement.style;
+  root.setProperty('--world-top', (r.top + f.oy).toFixed(1) + 'px');
+  root.setProperty('--world-bottom', (r.top + f.oy + H * f.s).toFixed(1) + 'px');
 }
 addEventListener('resize', resizeCanvas);
+addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 addEventListener('load', resizeCanvas);
+if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(cv);
 resizeCanvas();
 
 /* پیش‌لود فونت‌های کانواس */
@@ -43,6 +50,7 @@ const keys = {};
 setKeysReader(code => !!keys[code]);
 
 addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   initAudio();
@@ -50,7 +58,7 @@ addEventListener('keydown', e => {
     if (state === MODE_PLAY && !isGuest) togglePause();
     else if (placing) { setPlacing(null); ui.updateShopUI(); }
   }
-  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyM') { toggleMute(); refreshMuteBtn(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -79,11 +87,24 @@ cv.addEventListener('contextmenu', e => {
 });
 
 /* ---------- کنترل لمسی (موبایل) ---------- */
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+  new URLSearchParams(location.search).get('touch') === '1';
 if (isTouch) document.body.classList.add('touch');
 const joyEl = document.getElementById('joyBase');
 const joyKnob = document.getElementById('joyKnob');
-let joyId = null;
+const mMuteBtn = document.getElementById('mMute');
+let joyId = null, joyCx = 0, joyCy = 0, joyMax = 40;
+
+function refreshMuteBtn() {
+  if (!mMuteBtn) return;
+  mMuteBtn.textContent = isMuted() ? '🔇' : '🔊';
+  mMuteBtn.setAttribute('aria-label', isMuted() ? 'روشن کردن صدا' : 'قطع صدا');
+}
+
+function setPlaying(on) {
+  document.body.classList.toggle('playing', on);
+  if (!on) document.body.classList.remove('placing');
+}
 
 function touchWorld(t) {
   const r = cv.getBoundingClientRect();
@@ -94,71 +115,104 @@ function touchWorld(t) {
     cx: t.clientX, cy: t.clientY
   };
 }
+
+/* جویاستیک ثابت پایین-چپ */
+function joyReset() {
+  joyId = null;
+  joyEl.classList.remove('active');
+  joyKnob.style.transform = 'translate(-50%,-50%)';
+  touchInput.active = false; touchInput.dx = 0; touchInput.dy = 0;
+}
+function joyMove(clientX, clientY) {
+  let dx = clientX - joyCx, dy = clientY - joyCy;
+  const d = Math.hypot(dx, dy);
+  if (d > joyMax) { dx = dx / d * joyMax; dy = dy / d * joyMax; }
+  const dead = joyMax * 0.1;
+  touchInput.active = true;
+  touchInput.dx = Math.hypot(dx, dy) < dead ? 0 : dx / joyMax * 55;
+  touchInput.dy = Math.hypot(dx, dy) < dead ? 0 : dy / joyMax * 55;
+  joyKnob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+}
+joyEl.addEventListener('touchstart', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (state !== MODE_PLAY || paused) return;
+  initAudio();
+  if (joyId !== null) return;
+  const t = e.changedTouches[0];
+  if (!t) return;
+  joyId = t.identifier;
+  const r = joyEl.getBoundingClientRect();
+  joyCx = r.left + r.width / 2;
+  joyCy = r.top + r.height / 2;
+  joyMax = r.width * 0.29;
+  joyEl.classList.add('active');
+  joyMove(t.clientX, t.clientY);
+}, { passive: false });
+joyEl.addEventListener('touchmove', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) joyMove(t.clientX, t.clientY);
+  }
+}, { passive: false });
+joyEl.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === joyId) joyReset();
+}, { passive: false });
+joyEl.addEventListener('touchcancel', joyReset, { passive: false });
+
+/* لمس روی نقشه: فقط برای ساخت برج (حرکت با جویاستیک ثابت است) */
 cv.addEventListener('touchstart', e => {
   e.preventDefault();
   initAudio();
-  for (const t of e.changedTouches) {
+  if (state === MODE_PLAY && !paused && placing) {
+    const t = e.changedTouches[0];
+    if (!t) return;
     const p = touchWorld(t);
-    if (state === MODE_PLAY && !paused && placing) {
-      if (isGuest) net.send({ type: 'action', action: 'place', tower: placing, x: p.x, y: p.y });
-      else tryPlaceAt(p.x, p.y);
-      continue;
-    }
-    if (state === MODE_PLAY && !paused && joyId === null && p.cx < innerWidth * 0.6) {
-      joyId = t.identifier;
-      joyEl.style.left = p.cx + 'px';
-      joyEl.style.top = p.cy + 'px';
-      joyEl.classList.add('active');
-      joyKnob.style.transform = 'translate(-50%,-50%)';
-      touchInput.active = true; touchInput.dx = 0; touchInput.dy = 0;
-    }
+    mouse.x = p.x; mouse.y = p.y;
+    if (isGuest) net.send({ type: 'action', action: 'place', tower: placing, x: p.x, y: p.y });
+    else tryPlaceAt(p.x, p.y);
   }
 }, { passive: false });
-cv.addEventListener('touchmove', e => {
-  e.preventDefault();
-  for (const t of e.changedTouches) {
-    if (t.identifier !== joyId) continue;
-    const ox = parseFloat(joyEl.style.left) || 0;
-    const oy = parseFloat(joyEl.style.top) || 0;
-    let dx = t.clientX - ox, dy = t.clientY - oy;
-    const d = Math.hypot(dx, dy);
-    if (d > 55) { dx = dx / d * 55; dy = dy / d * 55; }
-    touchInput.active = true; touchInput.dx = dx; touchInput.dy = dy;
-    joyKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
-  }
-}, { passive: false });
-function joyEnd(e) {
-  for (const t of e.changedTouches) {
-    if (t.identifier === joyId) {
-      joyId = null;
-      joyEl.classList.remove('active');
-      touchInput.active = false; touchInput.dx = 0; touchInput.dy = 0;
-    }
-  }
-}
-cv.addEventListener('touchend', joyEnd);
-cv.addEventListener('touchcancel', joyEnd);
+cv.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+
 document.getElementById('mPause').addEventListener('click', function () {
   this.blur();
-  if (!isGuest) togglePause();
+  initAudio();
+  if (isGuest) ui.toast('در بازی آنلاین فقط میزبان می‌تواند توقف کند');
+  else togglePause();
 });
-document.getElementById('mMute').addEventListener('click', function () {
+mMuteBtn.addEventListener('click', function () {
   this.blur();
+  initAudio();
   toggleMute();
+  refreshMuteBtn();
 });
+refreshMuteBtn();
 
 /* ---------- شروع حالت‌های محلی ---------- */
+function localHint(m) {
+  if (isTouch) {
+    let h = m === 2
+      ? '👥 بازیکن ۱: جویاستیک · بازیکن ۲: فلش‌های کیبورد · 🛒 فروشگاه: پایین-راست'
+      : '📱 جویاستیک: پایین-چپ · 🛒 ساخت برج: پایین-راست';
+    if (innerHeight > innerWidth) h += ' · برای تجربه بهتر گوشی را افقی بگیر';
+    return h;
+  }
+  return m === 2 ? 'بازیکن ۱: WASD · بازیکن ۲: فلش‌ها · P توقف · M صدا' :
+    m === 3 ? 'حرکت: WASD · هم‌تیمی کامپیوتری کنار تو می‌جنگد · P توقف · M صدا' :
+    'حرکت: WASD · P توقف · M صدا';
+}
+
 function startLocal(m) {
   net.leave();
   setRoles(false, false);
   ui.hideAllOverlays();
   ui.hideOnline();
   newGame(m);
-  ui.showShopPanel();
-  ui.setHint(
-    (m === 2 ? 'بازیکن ۱: WASD · بازیکن ۲: فلش‌ها · P توقف · M صدا' :
-    m === 3 ? 'حرکت: WASD · هم‌تیمی کامپیوتری کنار تو می‌جنگد · P توقف · M صدا' :
-    'حرکت: WASD · P توقف · M صدا') + (isTouch ? ' · 📱 جویاستیک: سمت چپ صفحه' : ''));
+  setPlaying(true);
+  ui.showShopPanel(true);
+  ui.setHint(localHint(m));
 }
 
 /* ---------- حالت آنلاین ---------- */
@@ -181,13 +235,21 @@ const guestSync = {
 };
 
 let lastMetaState = null;
+function resetGuestSync() {
+  guestSync.buf.length = 0;
+  guestSync.first = true;
+  lastMetaState = null;
+}
 function syncGuestUI(m) {
   if (guestSync.first) {
     guestSync.first = false;
     ui.hideAllOverlays();
     ui.hideOnline();
-    ui.showShopPanel();
-    ui.setHint('شما «میهمان» هستید — حرکت: WASD · P توقف فقط برای میزبان · M صدا');
+    setPlaying(true);
+    ui.showShopPanel(true);
+    ui.setHint(isTouch
+      ? '📱 جویاستیک: پایین-چپ · 🛒 فروشگاه: پایین-راست · توقف فقط برای میزبان'
+      : 'شما «میهمان» هستید — حرکت: WASD · P توقف فقط برای میزبان · M صدا');
   }
   if (m.state !== lastMetaState) {
     lastMetaState = m.state;
@@ -206,6 +268,8 @@ function endOnline(reason) {
   setRoles(false, false);
   setState('MENU');
   net.role = null;
+  resetGuestSync();
+  setPlaying(false);
   ui.hideAllOverlays();
   ui.hideOnline();
   ui.hideShopPanel();
@@ -223,7 +287,8 @@ function handleHostAction(m) {
 function restartOnline() {
   ui.hideGameOverlays();
   newGame(mode);
-  ui.showShopPanel();
+  setPlaying(true);
+  ui.showShopPanel(true);
   net.send({ type: 'restart' });
 }
 
@@ -236,6 +301,7 @@ net.onMessage = (m) => {
       break;
     case 'joined':
       net.role = 'guest';
+      resetGuestSync();
       setRoles(false, true);
       setMode(4);
       setState(MODE_PLAY);
@@ -246,6 +312,7 @@ net.onMessage = (m) => {
       break;
     case 'error':
       ui.toast(m.msg);
+      if (!isGuest && !isHost) ui.showOnlineMenu();
       break;
     case 'peer-left':
       endOnline('بازیکن دیگر بازی را ترک کرد');
@@ -263,14 +330,21 @@ net.onMessage = (m) => {
       break;
     case 'restart':
       if (isGuest) {
+        lastMetaState = null;
         ui.hideGameOverlays();
-        ui.showShopPanel();
+        setPlaying(true);
+        ui.showShopPanel(true);
       }
       break;
   }
 };
 net.onClose = () => {
   if (isGuest || isHost) endOnline('اتصال قطع شد');
+  else if (!document.getElementById('online').classList.contains('hidden')) {
+    ui.hideOnline();
+    ui.showMenu();
+    ui.toast('اتصال به سرور قطع شد');
+  }
 };
 
 function netKeysUpdater(k) {
@@ -279,11 +353,15 @@ function netKeysUpdater(k) {
 
 function startHostGame() {
   setRoles(true, false);
+  resetGuestSync();
   ui.hideAllOverlays();
   ui.hideOnline();
   newGame(4);
-  ui.showShopPanel();
-  ui.setHint('شما «میزبان» هستید — حرکت: WASD · P توقف · M صدا');
+  setPlaying(true);
+  ui.showShopPanel(true);
+  ui.setHint(isTouch
+    ? '📱 جویاستیک: پایین-چپ · 🛒 فروشگاه: پایین-راست · شما میزبان هستید'
+    : 'شما «میزبان» هستید — حرکت: WASD · P توقف · M صدا');
 }
 
 function openOnline() {
@@ -292,14 +370,16 @@ function openOnline() {
 }
 
 function onJoin(code) {
+  code = (code || '').trim().toUpperCase();
   if (!code || code.length !== 4) { ui.toast('کد باید ۴ حرفی باشد'); return; }
   if (!net.connected) net.connect();
-  net.join(code);
   ui.showOnlineWait('در حال اتصال به اتاق…', false);
+  net.join(code);
 }
 
 function onCreate() {
   if (!net.connected) net.connect();
+  ui.showOnlineWait('در حال ساخت اتاق…', false);
   net.create();
 }
 
@@ -316,6 +396,7 @@ function onQuitToMenu() {
     net.leave();
     setRoles(false, false);
   }
+  setPlaying(false);
   ui.hideAllOverlays();
   ui.hideOnline();
   ui.hideShopPanel();
@@ -329,7 +410,8 @@ function onAgain() {
     else {
       ui.hideGameOverlays();
       newGame(mode);
-      ui.showShopPanel();
+      setPlaying(true);
+      ui.showShopPanel(true);
     }
   }
 }
@@ -360,7 +442,9 @@ function loop(now) {
   if (dt > 0.05) dt = 0.05;
 
   // شبیه‌سازی: فقط میزبان/محلی و فقط در حالت PLAY
-  if (state === MODE_PLAY && !paused && !isGuest) {
+  // روی صفحه‌های کوچک، وقتی پنل فروشگاه بازی را می‌پوشاند، بازی موقتاً متوقف می‌شود
+  const shopBlocking = document.body.classList.contains('shop-paused');
+  if (state === MODE_PLAY && !paused && !isGuest && !shopBlocking) {
     update(dt);
   }
 
