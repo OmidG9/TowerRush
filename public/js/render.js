@@ -444,6 +444,7 @@ export function render() {
   }
   // هاله سازه‌های پشتیبانی و کنترلی
   for (const t of towers) {
+    if (t.disabledT > 0) continue;
     const def = TOWER_TYPES[t.type] || TOWER_TYPES.gatling;
     const auraR = def.range || t.range || 0;
     if (def.support) {
@@ -481,6 +482,19 @@ export function render() {
       ctx.fillStyle = 'rgba(4,8,15,.8)'; ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = frac > .5 ? '#5aff8a' : (frac > .25 ? '#ffd24a' : '#ff5a5a');
       ctx.fillRect(bx + 1, by + 1, (bw - 2) * frac, bh - 2);
+    }
+    if (t.disabledT > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + Math.sin(time * 12) * 0.2;
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      drawCircle(t.x, t.y, 22, null, '#c084fc', 2);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(t.x - 8, t.y - 28); ctx.lineTo(t.x - 2, t.y - 20); ctx.lineTo(t.x - 7, t.y - 14);
+      ctx.moveTo(t.x + 8, t.y - 28); ctx.lineTo(t.x + 2, t.y - 20); ctx.lineTo(t.x + 7, t.y - 14);
+      ctx.stroke();
+      ctx.restore();
     }
   }
   // دشمن‌ها
@@ -636,6 +650,76 @@ export function render() {
       ctx.fillStyle = '#ff5a5a'; ctx.font = 'bold 12px ' + UI_FONT; ctx.textAlign = 'center';
       ctx.fillText('!', 0, -e.r - 12);
       ctx.restore();
+    } else if (e.type === 'brute') {
+      ctx.save(); ctx.rotate((e.angle || 0) * 0.12);
+      ctx.fillStyle = '#7666c9'; ctx.strokeStyle = '#2f246b'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + Math.PI / 6;
+        i === 0 ? ctx.moveTo(Math.cos(a) * e.r, Math.sin(a) * e.r) : ctx.lineTo(Math.cos(a) * e.r, Math.sin(a) * e.r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#a496ff';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + Math.PI / 6;
+        i === 0 ? ctx.moveTo(Math.cos(a) * e.r * .62, Math.sin(a) * e.r * .62) : ctx.lineTo(Math.cos(a) * e.r * .62, Math.sin(a) * e.r * .62);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3a2c72';
+      ctx.beginPath(); ctx.moveTo(-e.r * .7, -e.r * .45); ctx.lineTo(-e.r * 1.05, -e.r * 1.05); ctx.lineTo(-e.r * .3, -e.r * .65); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(e.r * .7, -e.r * .45); ctx.lineTo(e.r * 1.05, -e.r * 1.05); ctx.lineTo(e.r * .3, -e.r * .65); ctx.closePath(); ctx.fill();
+      drawCircle(0, 0, e.r * .18, '#ffd24a', null);
+      ctx.restore();
+    } else if (e.type === 'swarm') {
+      ctx.save(); ctx.rotate(e.angle || 0);
+      ctx.fillStyle = e.color; ctx.strokeStyle = '#7a5c10'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(e.r + 2, 0); ctx.lineTo(-e.r * .8, e.r * .8); ctx.lineTo(-e.r * .4, 0); ctx.lineTo(-e.r * .8, -e.r * .8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,245,190,.8)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-e.r * .3, 0); ctx.lineTo(-e.r * 1.5, -e.r * .7); ctx.moveTo(-e.r * .3, 0); ctx.lineTo(-e.r * 1.5, e.r * .7); ctx.stroke();
+      ctx.restore();
+    } else if (e.type === 'blinker') {
+      ctx.save(); ctx.rotate(time * 1.8);
+      ctx.strokeStyle = 'rgba(99,230,255,.8)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, e.r + 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+      ctx.save(); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#24768c'; ctx.strokeStyle = '#bff7ff'; ctx.lineWidth = 2;
+      ctx.fillRect(-e.r * .68, -e.r * .68, e.r * 1.36, e.r * 1.36);
+      ctx.strokeRect(-e.r * .68, -e.r * .68, e.r * 1.36, e.r * 1.36);
+      ctx.restore();
+      drawCircle(0, 0, e.r * .3, '#e5ffff', null);
+    } else if (e.type === 'jammer') {
+      ctx.save();
+      drawCircle(0, 0, e.r, '#3b2456', '#c084fc', 2);
+      ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, -e.r); ctx.lineTo(0, -e.r - 9); ctx.stroke();
+      ctx.fillStyle = '#c084fc'; drawCircle(0, -e.r - 12, 4, '#c084fc', '#f3e8ff', 1);
+      ctx.strokeStyle = 'rgba(233,213,255,.9)';
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        let px = 0, py = -e.r - 12;
+        ctx.moveTo(px, py);
+        for (let i = 0; i < 3; i++) { px += (i % 2 ? 1 : -1) * (5 + k * 2); py += 5; ctx.lineTo(px, py); }
+        ctx.stroke();
+      }
+      drawCircle(0, 0, e.r * .3, '#c084fc', null);
+      ctx.restore();
+    } else if (e.type === 'warden') {
+      ctx.save();
+      ctx.fillStyle = '#806316'; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -e.r); ctx.lineTo(e.r * .85, -e.r * .55); ctx.lineTo(e.r * .62, e.r * .5);
+      ctx.lineTo(0, e.r * 1.02); ctx.lineTo(-e.r * .62, e.r * .5); ctx.lineTo(-e.r * .85, -e.r * .55);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd24a';
+      ctx.beginPath();
+      ctx.moveTo(0, -e.r * .62); ctx.lineTo(e.r * .45, -e.r * .3); ctx.lineTo(e.r * .32, e.r * .32);
+      ctx.lineTo(0, e.r * .65); ctx.lineTo(-e.r * .32, e.r * .32); ctx.lineTo(-e.r * .45, -e.r * .3);
+      ctx.closePath(); ctx.fill();
+      drawCircle(0, 0, e.r * .18, '#3b2a08', null);
+      ctx.restore();
     } else {
       if (e.type === 'grunt') drawCircle(0, 0, e.r, e.color, '#7a1e2a', 2);
       else if (e.type === 'fast') {
@@ -700,9 +784,11 @@ export function render() {
         ctx.fillRect(-e.r * 0.6, -2, e.r * 1.2, 4);
       }
       // چشم‌ها
-      ctx.fillStyle = '#fff';
-      drawCircle(-e.r * 0.35, -e.r * 0.3, Math.max(2, e.r * 0.2), '#fff', null);
-      drawCircle(e.r * 0.35, -e.r * 0.3, Math.max(2, e.r * 0.2), '#fff', null);
+      if (!['brute', 'swarm', 'blinker', 'jammer', 'warden'].includes(e.type)) {
+        ctx.fillStyle = '#fff';
+        drawCircle(-e.r * 0.35, -e.r * 0.3, Math.max(2, e.r * 0.2), '#fff', null);
+        drawCircle(e.r * 0.35, -e.r * 0.3, Math.max(2, e.r * 0.2), '#fff', null);
+      }
     }
     if (e.elite) {
       ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 10;
@@ -712,6 +798,7 @@ export function render() {
     if (e.armor > 0) drawCircle(0, 0, e.r + 7, null, 'rgba(160,180,255,0.7)', 1.5);
     if (e.slow > 0) drawCircle(0, 0, e.r + 3, null, 'rgba(120,200,255,0.7)', 2);
     if (e.freeze > 0) drawCircle(0, 0, e.r + 5, 'rgba(180,245,255,0.18)', 'rgba(220,255,255,0.9)', 2);
+    if (e.wardT > 0) drawCircle(0, 0, e.r + 6, null, 'rgba(255,210,74,0.8)', 2);
     if (e.burn) drawCircle(0, 0, e.r + 3, null, e.burn.poison ? 'rgba(125,255,90,0.7)' : 'rgba(255,140,60,0.7)', 1.5);
     if (e.hitFlash > 0) drawCircle(0, 0, e.r, 'rgba(255,255,255,' + (e.hitFlash * 6) + ')', null);
     ctx.restore();
