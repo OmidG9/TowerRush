@@ -8,7 +8,9 @@ import { net } from './net.js';
 import { paintTowerArt } from './render.js';
 import {
   state, paused, mode, isGuest, coins, towers, placing, diff, plv,
-  DIFFS, TOWER_TYPES, MAX_TOWERS, CARDS, RARITY, BUFFS, buffs, hooks,
+  chapter, stage, kills, towerCap, capLevel, nextCapCost, buyTowerCap, CAP_MAX,
+  bossActive,
+  DIFFS, TOWER_TYPES, CARDS, RARITY, BUFFS, buffs, hooks,
   togglePause, selectTower, pickReward, pickBuff, setDiff,
   setPlacing, MODE_PLAY
 } from './game.js';
@@ -74,7 +76,14 @@ export function showMenu() {
   hideShopPanel();
   $('#menu').classList.remove('hidden');
   const bs = localStorage.getItem('towerrush_best') || localStorage.getItem('arena_best');
-  $('#bestScore').textContent = bs ? ('🏆 رکورد تو: ' + fa(+bs)) : 'هنوز رکوردی ثبت نشده — اولین قهرمان باش!';
+  let txt = bs ? ('🏆 رکورد تو: ' + fa(+bs)) : 'هنوز رکوردی ثبت نشده — اولین قهرمان باش!';
+  const bestStage = +localStorage.getItem('arena_best_stage') || 0;
+  if (bestStage > 0) {
+    const ch = Math.min(4, Math.floor((bestStage - 1) / 8) + 1);
+    const st = ((bestStage - 1) % 8) + 1;
+    txt += ' · بهترین پیشرفت: فصل ' + fa(ch) + ' مرحله ' + fa(st);
+  }
+  $('#bestScore').textContent = txt;
 }
 
 let hintTimer = 0;
@@ -93,6 +102,7 @@ const SHOP_CATS = [
   { id: 'sup', icon: '🛠️', name: 'ویژه' }
 ];
 let activeShopCat = 'atk';
+let capBtnEl = null;
 
 function towerStatChips(t) {
   const out = [];
@@ -189,6 +199,7 @@ export function buildShop() {
         '</span>' +
         '<small>' + t.desc + '</small>' +
         '<span class="sb-meta">' + towerStatChips(t) + '</span>' +
+        '<span class="sb-lock hidden"></span>' +
       '</span>' +
       '<span class="cost">🪙 ' + fa(t.cost) + '</span>';
 
@@ -206,12 +217,35 @@ export function buildShop() {
     (panes[t.cat] || panes.atk).appendChild(b);
     t.btn = b;
   }
+
+  // کارت افزایش ظرفیت ساخت (خرید مکرر با سکه زیاد)
+  const cap = document.createElement('button');
+  cap.type = 'button';
+  cap.className = 'shop-btn cap-btn';
+  cap.innerHTML =
+    '<span class="sb-art-wrap cap-art" aria-hidden="true">🏗️</span>' +
+    '<span class="sb-main">' +
+      '<span class="sb-top"><b>افزایش ظرفیت</b><em class="sb-tag cap-tag">ساخت</em></span>' +
+      '<small>یک جای ساخت بیشتر تا پایان این بازی</small>' +
+      '<span class="sb-meta"><i id="capProgress">۱۴ → ۱۵</i><i>🏰 تا ۲۰ برج</i></span>' +
+    '</span>' +
+    '<span class="cost" id="capCost">🪙 ۲۵۰</span>';
+  cap.addEventListener('click', () => {
+    cap.blur();
+    if (isGuest) net.send({ type: 'action', action: 'capacity' });
+    else buyTowerCap();
+    updateShopUI();
+  });
+  (panes.sup || panes.atk).appendChild(cap);
+  capBtnEl = cap;
+
   setShopTab(activeShopCat);
 }
 
 let lastShopSig = '';
 export function updateShopUI() {
-  const sig = coins + '|' + placing + '|' + towers.length;
+  document.body.classList.toggle('boss-fight', !!bossActive);
+  const sig = coins + '|' + placing + '|' + towers.length + '|' + kills + '|' + towerCap + '|' + capLevel;
   if (sig === lastShopSig) return;
   lastShopSig = sig;
 
@@ -220,17 +254,37 @@ export function updateShopUI() {
   if (wallet) wallet.textContent = walletTxt;
   const mini = $('#shopCoins');
   if (mini) mini.textContent = '💰 ' + fa(coins);
-  const cap = $('#towerCap');
-  if (cap) {
-    cap.textContent = '🏰 ' + fa(towers.length) + '/' + fa(MAX_TOWERS);
-    cap.classList.toggle('full', towers.length >= MAX_TOWERS);
+  const capEl = $('#towerCap');
+  if (capEl) {
+    capEl.textContent = '🏰 ' + fa(towers.length) + '/' + fa(towerCap);
+    capEl.classList.toggle('full', towers.length >= towerCap);
   }
 
   for (const k in TOWER_TYPES) {
     const t = TOWER_TYPES[k];
     if (!t.btn) continue;
-    t.btn.disabled = coins < t.cost || towers.length >= MAX_TOWERS;
+    const locked = !!t.unlockKills && kills < t.unlockKills;
+    t.btn.disabled = locked || coins < t.cost || towers.length >= towerCap;
+    t.btn.classList.toggle('locked', locked);
     t.btn.classList.toggle('selected', placing === k);
+    const lockEl = t.btn.querySelector('.sb-lock');
+    const metaEl = t.btn.querySelector('.sb-meta');
+    if (lockEl && metaEl) {
+      lockEl.classList.toggle('hidden', !locked);
+      metaEl.classList.toggle('hidden', locked);
+      if (locked) lockEl.textContent = '🔒 ' + fa(kills) + ' / ' + fa(t.unlockKills) + ' کشته';
+    }
+  }
+
+  // کارت افزایش ظرفیت
+  if (capBtnEl) {
+    const cost = nextCapCost();
+    const maxed = towerCap >= CAP_MAX;
+    capBtnEl.disabled = maxed || coins < cost;
+    const costEl = capBtnEl.querySelector('#capCost');
+    if (costEl) costEl.textContent = maxed ? '✔ بیشینه' : ('🪙 ' + fa(cost));
+    const prog = capBtnEl.querySelector('#capProgress');
+    if (prog) prog.textContent = maxed ? (fa(towerCap) + ' برج') : (fa(towerCap) + ' → ' + fa(towerCap + 1));
   }
 
   // نوار ساخت برج
@@ -247,11 +301,17 @@ export function updateShopUI() {
 /* ===================== اورلی‌های بازی ===================== */
 export function showGameOver(stats) {
   shown.over = true;
-  const best = stats.isBest ? '<span class="new-best">رکورد جدید!</span>' : '';
+  const win = !!stats.win;
+  const best = stats.isBest
+    ? '<span class="new-best">رکورد جدید!</span>'
+    : (win ? '<span class="new-best">پیروزی کامل!</span>' : '');
+  const icon = $('#goIcon'), title = $('#goTitle');
+  if (icon) icon.textContent = win ? '🏆' : '💀';
+  if (title) title.textContent = win ? 'پیروزی!' : 'پایان بازی';
   $('#goStats').innerHTML =
     '<div class="stat big"><span>🏆 امتیاز</span><b>' + fa(stats.score) + '</b>' + best + '</div>' +
-    '<div class="stat"><span>📈 مرحله</span><b>' + fa(stats.level) + '</b></div>' +
-    '<div class="stat"><span>🌊 موج</span><b>' + fa(stats.wave) + '</b></div>' +
+    '<div class="stat"><span>📖 فصل</span><b>' + fa(stats.chapter || 1) + '</b></div>' +
+    '<div class="stat"><span>🏁 مرحله</span><b>' + fa(stats.stage || 1) + '</b></div>' +
     '<div class="stat"><span>💀 نابودشده</span><b>' + fa(stats.kills) + '</b></div>' +
     '<div class="stat"><span>🔥 بهترین کمبو</span><b>×' + fa(stats.maxCombo) + '</b></div>' +
     '<div class="stat"><span>✨ باف‌ها</span><b>' + fa(stats.buffs) + '</b></div>' +
@@ -275,7 +335,7 @@ export function hideGameOverlays() {
 
 export function showReward(cardIndices, txt) {
   shown.reward = true;
-  $('#rewardTxt').textContent = txt || ('مرحله ' + fa(0) + ' تمام شد!');
+  $('#rewardTxt').textContent = txt || ('فصل ' + fa(chapter) + ' · مرحله ' + fa(stage) + ' تمام شد!');
   const box = $('#cards');
   box.innerHTML = '';
   for (const i of cardIndices) {

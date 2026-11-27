@@ -10,7 +10,7 @@ import * as ui from './ui.js';
 import * as game from './game.js';
 import {
   state, paused, mode, isHost, isGuest, placing, time, netKeys, touchInput,
-  update, newGame, togglePause, tryPlaceAt, buyUpgrade, pickReward, pickBuff,
+  update, newGame, togglePause, tryPlaceAt, buyUpgrade, buyTowerCap, pickReward, pickBuff,
   setKeysReader, buildSnapshot, applySnapshot,
   setState, setPaused, setPlacing, setMode, setRoles, addTime,
   MODE_PLAY
@@ -279,6 +279,7 @@ function endOnline(reason) {
 
 function handleHostAction(m) {
   if (m.action === 'upgrade') buyUpgrade(m.id);
+  else if (m.action === 'capacity') buyTowerCap();
   else if (m.action === 'place') tryPlaceAt(m.x, m.y, m.tower);
   else if (m.action === 'reward') { ui.hideGameOverlays(); pickReward(m.i); }
   else if (m.action === 'buff') { ui.hideGameOverlays(); pickBuff(m.id, m.rar); }

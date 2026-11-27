@@ -16,9 +16,10 @@ export let mode = 1;              // 1 تکی · 2 دونفره محلی · 3 ب
 export let isHost = false;        // میزبان آنلاین (شبیه‌سازی را اجرا می‌کند)
 export let isGuest = false;       // میهمان آنلاین (فقط رندر)
 export let level = 0, currentWave = 0, wavesTotal = 0;
+export let chapter = 1, stage = 1;
 export let waveQueue = 0, spawnTimer = 0, spawnInterval = 0;
 export let phase = 'inter', interT = 0, bossPending = false;
-export let bossActive = false, bossRef = null, rewardT = 0;
+export let bossActive = false, bossRef = null, rewardT = 0, victoryT = 0;
 export let coins = 0, kills = 0, score = 0, time = 0, shake = 0;
 export let placing = null;
 export let dmgMul = 1, rateMul = 1, speedMul = 1, bulletCount = 1, magnetR = 95, towerDmgMul = 1;
@@ -28,13 +29,29 @@ export let bufDmg = 1, bufRate = 1, bufSpeed = 1, bufBullets = 0, bufTower = 1, 
 export let bufCrit = 0, bufLife = 0, bufExplode = 0, bufExplodeDmg = 0, bufBurn = 0,
   bufShieldLv = 0, bufRegen = 0, bufAuraR = 0, bufGreed = 1, bufPierce = 0;
 export let bufDroneLv = 0, bufDroneDmg = 0, bufLaserLv = 0, bufLaserDmg = 0, bufNovaLv = 0, bufNovaDmg = 0;
+export let bufChain = 0, bufPoison = 0, bufFreeze = 0;
 
 export let players = [], enemies = [], bullets = [], ebullets = [], towers = [],
   coinsArr = [], hearts = [], particles = [], dmgTexts = [],
   xpOrbs = [], meteors = [], beams = [], rings = [];
 
-/** حداکثر تعداد برج/سازه روی نقشه */
+/** حداکثر تعداد برج/سازه روی نقشه (پایه) */
 export const MAX_TOWERS = 14;
+export const CAP_MAX = 20;
+export let towerCap = MAX_TOWERS;
+export let capLevel = 0;
+export function nextCapCost() { return Math.round(250 * Math.pow(1.6, capLevel)); }
+export function buyTowerCap() {
+  if (towerCap >= CAP_MAX) { fx('deny'); return false; }
+  const cost = nextCapCost();
+  if (coins < cost) { fx('deny'); return false; }
+  coins -= cost;
+  capLevel++;
+  towerCap++;
+  banner('🏗️ ظرفیت افزایش یافت!', 'حالا می‌توانی ' + fa(towerCap) + ' برج بسازی');
+  fx('buy');
+  return true;
+}
 
 export let bannerTxt = '', bannerSub = '', bannerT = 0, overT = 0;
 export let rewardCards = [], buffChoices = [], overStats = null;
@@ -89,6 +106,33 @@ export const WAVE_MODS = [
   { id: 'regen', icon: '💚', name: 'بازسازی دشمن' },
   { id: 'frenzy', icon: '🔥', name: 'هجوم دیوانه‌وار' }
 ];
+export const STAGES_PER_CHAPTER = 8;
+export const CHAPTERS_TOTAL = 4;
+export const CHAPTERS = [
+  { name: 'دشت خاکستر', color: '#ff9f43', boss: 'غول سنگی' },
+  { name: 'قلمرو یخ', color: '#8fe8ff', boss: 'ملکه یخ' },
+  { name: 'کارخانه فولاد', color: '#a9b7d4', boss: 'ماشین جنگ' },
+  { name: 'قلب آشوب', color: '#b06bff', boss: 'هسته آشوب' }
+];
+/** باس هر فصل — مقاومت‌ها ضریب خسارت دریافتی از آن برج هستند */
+export const BOSSES = [
+  {
+    name: 'غول سنگی', icon: '🗿', kind: 'colossus', color: '#d98b4a', hp: 2300, r: 49, armor: 0.18,
+    resist: { cannon: 0.5, flame: 0.6 }
+  },
+  {
+    name: 'ملکه یخ', icon: '❄️', kind: 'queen', color: '#8fe8ff', hp: 4700, r: 46, armor: 0.1,
+    resist: { frost: 0.45, poison: 0.55 }
+  },
+  {
+    name: 'ماشین جنگ', icon: '🤖', kind: 'mech', color: '#b6c4dc', hp: 8200, r: 50, armor: 0.22,
+    resist: { laser: 0.45, tesla: 0.5 }
+  },
+  {
+    name: 'هسته آشوب', icon: '🔮', kind: 'core', color: '#b06bff', hp: 13500, r: 53, armor: 0.12,
+    resist: { sniper: 0.45, mortar: 0.5 }
+  }
+];
 
 /* ===================== موجودیت‌ها ===================== */
 export const ETYPES = {
@@ -100,7 +144,8 @@ export const ETYPES = {
   mini: { hp: 6, speed: 125, r: 7, dmg: 5, coins: 1, xp: 1, color: '#b4ffa0' },
   bomber: { hp: 15, speed: 125, r: 12, dmg: 18, coins: 6, xp: 4, color: '#ff8a3b' },
   charger: { hp: 32, speed: 95, r: 14, dmg: 14, coins: 8, xp: 5, color: '#ff5ad2' },
-  healer: { hp: 36, speed: 62, r: 17, dmg: 8, coins: 9, xp: 6, color: '#5affd2' }
+  healer: { hp: 36, speed: 62, r: 17, dmg: 8, coins: 9, xp: 6, color: '#5affd2' },
+  saboteur: { hp: 38, speed: 112, r: 11, dmg: 17, coins: 8, xp: 4, color: '#ff9f43', targetTower: true }
 };
 export const TOWER_TYPES = {
   gatling: {
@@ -120,43 +165,43 @@ export const TOWER_TYPES = {
     cost: 130, range: 240, dmg: 20, rate: 1.5, splash: 80, color: '#ffb347', icon: '💣'
   },
   laser: {
-    name: 'برج لیزری', desc: 'پرتو نافذ و پرشتاب', tag: 'نافذ', cat: 'atk', shape: 'laser',
+    name: 'برج لیزری', desc: 'پرتو نافذ و پرشتاب', tag: 'نافذ', cat: 'atk', shape: 'laser', unlockKills: 25,
     cost: 110, range: 300, dmg: 4.5, rate: 7.5, pierce: 2, color: '#ff6ad5', icon: '🔆',
     bulletR: 3, bulletSpeed: 760, bulletLife: 1.1
   },
   tesla: {
-    name: 'برج صاعقه', desc: 'برق زنجیره‌ای بین دشمنان', tag: 'زنجیره‌ای', cat: 'atk', shape: 'tesla',
+    name: 'برج صاعقه', desc: 'برق زنجیره‌ای بین دشمنان', tag: 'زنجیره‌ای', cat: 'atk', shape: 'tesla', unlockKills: 70,
     cost: 165, range: 215, dmg: 14, rate: 1.7, chain: 3, color: '#a78bfa', icon: '⚡'
   },
   flame: {
-    name: 'شعله‌انداز', desc: 'سوزاندن دشمنان نزدیک', tag: 'سوزان', cat: 'atk', shape: 'flame',
+    name: 'شعله‌انداز', desc: 'سوزاندن دشمنان نزدیک', tag: 'سوزان', cat: 'atk', shape: 'flame', unlockKills: 40,
     cost: 120, range: 155, dmg: 5, rate: 6, splash: 65, burn: 7, color: '#ff8a3b', icon: '🔥',
     bulletR: 5, bulletSpeed: 520, bulletLife: 0.8
   },
   mortar: {
-    name: 'خمپاره‌انداز', desc: 'انفجار سنگین و برد بلند', tag: 'برد بلند', cat: 'atk', shape: 'mortar',
+    name: 'خمپاره‌انداز', desc: 'انفجار سنگین و برد بلند', tag: 'برد بلند', cat: 'atk', shape: 'mortar', unlockKills: 90,
     cost: 175, range: 350, dmg: 42, rate: 0.8, splash: 115, color: '#f59e0b', icon: '🚀',
     bulletR: 7, bulletSpeed: 260, bulletLife: 2.6
   },
   poison: {
-    name: 'برج سمی', desc: 'زهر تدریجی و کندی', tag: 'سمی', cat: 'ctrl', shape: 'poison',
+    name: 'برج سمی', desc: 'زهر تدریجی و کندی', tag: 'سمی', cat: 'ctrl', shape: 'poison', unlockKills: 30,
     cost: 105, range: 235, dmg: 4, rate: 2.4, slow: true, poison: 9, color: '#7dff5a', icon: '🧪',
     bulletR: 6, bulletSpeed: 380, bulletLife: 1.8
   },
   slowfield: {
-    name: 'میدان یخ', desc: 'کند کردن همه در محدوده', tag: 'کنترل', cat: 'ctrl', shape: 'pylon',
+    name: 'میدان یخ', desc: 'کند کردن همه در محدوده', tag: 'کنترل', cat: 'ctrl', shape: 'pylon', unlockKills: 55,
     cost: 140, range: 175, auraSlow: 0.55, color: '#63e6ff', icon: '🧊'
   },
   totem: {
-    name: 'توتم قدرت', desc: 'تقویت خسارت برج‌های نزدیک', tag: 'پشتیبان', cat: 'sup', shape: 'totem',
+    name: 'توتم قدرت', desc: 'تقویت خسارت برج‌های نزدیک', tag: 'پشتیبان', cat: 'sup', shape: 'totem', unlockKills: 80,
     cost: 135, range: 175, support: 0.18, color: '#5affd2', icon: '🗿'
   },
   bank: {
-    name: 'خزانه', desc: 'تولید سکه در طول زمان', tag: 'سودده', cat: 'sup', shape: 'bank',
+    name: 'خزانه', desc: 'تولید سکه در طول زمان', tag: 'سودده', cat: 'sup', shape: 'bank', unlockKills: 100,
     cost: 150, range: 0, income: 16, incomeRate: 6, color: '#ffd24a', icon: '🏦'
   },
   obelisk: {
-    name: 'ستون انرژی', desc: 'موج انفجاری دوره‌ای', tag: 'موجی', cat: 'sup', shape: 'obelisk',
+    name: 'ستون انرژی', desc: 'موج انفجاری دوره‌ای', tag: 'موجی', cat: 'sup', shape: 'obelisk', unlockKills: 140,
     cost: 185, range: 160, dmg: 24, rate: 0.75, pulse: true, color: '#b06bff', icon: '💠'
   }
 };
@@ -215,7 +260,10 @@ export const BUFFS = {
   pierce: { icon: '➿', name: 'نفوذ', desc: (lv) => 'گلوله‌ها ' + fa(Math.min(3, lv)) + ' دشمن را سوراخ می‌کنند' },
   drone: { icon: '🛸', name: 'پهپاد جنگی', desc: (lv, m) => fa(Math.min(3, lv)) + ' پهپاد · خسارت ' + fa(Math.round(8 * lv * m)) + ' در هر شلیک' },
   laser: { icon: '⚡', name: 'لیزر مرگبار', desc: (lv, m) => 'هر ' + fa(Math.max(3, 7 - lv)) + ' ثانیه، ' + fa(Math.round(30 * lv * m)) + ' خسارت به قوی‌ترین دشمن' },
-  nova: { icon: '🔮', name: 'موج انفجاری', desc: (lv, m) => 'هر ' + fa(Math.max(4, 9 - lv)) + ' ثانیه انفجار ' + fa(Math.round(14 * lv * m)) + ' خسارت' }
+  nova: { icon: '🔮', name: 'موج انفجاری', desc: (lv, m) => 'هر ' + fa(Math.max(4, 9 - lv)) + ' ثانیه انفجار ' + fa(Math.round(14 * lv * m)) + ' خسارت' },
+  chain: { icon: '🌩️', name: 'صاعقه زنجیره‌ای', desc: (lv, m) => fa(Math.min(60, Math.round(8 * lv * m))) + '٪ شانس پرش صاعقه به دشمن نزدیک' },
+  poison: { icon: '☠️', name: 'گلوله سمی', desc: (lv, m) => fa(Math.round(3 * lv * m)) + ' خسارت سم در ثانیه' },
+  freeze: { icon: '🧊', name: 'انجماد', desc: (lv, m) => fa(Math.min(45, Math.round(6 * lv * m))) + '٪ شانس منجمد کردن دشمن' }
 };
 
 export function recalcBuffs() {
@@ -223,6 +271,7 @@ export function recalcBuffs() {
   bufCrit = 0; bufLife = 0; bufExplode = 0; bufExplodeDmg = 0; bufBurn = 0; bufShieldLv = 0;
   bufRegen = 0; bufAuraR = 0; bufGreed = 1; bufPierce = 0;
   bufDroneLv = 0; bufDroneDmg = 0; bufLaserLv = 0; bufLaserDmg = 0; bufNovaLv = 0; bufNovaDmg = 0;
+  bufChain = 0; bufPoison = 0; bufFreeze = 0;
   let hpB = 0;
   for (const id in buffs) {
     const b = buffs[id], lv = b.lv, m = RARITY[b.rar].mul;
@@ -246,11 +295,16 @@ export function recalcBuffs() {
       case 'drone': bufDroneLv = Math.max(bufDroneLv, lv); bufDroneDmg = Math.max(bufDroneDmg, 8 * lv * m); break;
       case 'laser': bufLaserLv = Math.max(bufLaserLv, lv); bufLaserDmg = Math.max(bufLaserDmg, 30 * lv * m); break;
       case 'nova': bufNovaLv = Math.max(bufNovaLv, lv); bufNovaDmg = Math.max(bufNovaDmg, 14 * lv * m); break;
+      case 'chain': bufChain += 0.08 * lv * m; break;
+      case 'poison': bufPoison += 3 * lv * m; break;
+      case 'freeze': bufFreeze += 0.06 * lv * m; break;
     }
   }
   bufBullets = Math.min(4, bufBullets);
   bufCrit = Math.min(0.85, bufCrit);
   bufExplode = Math.min(0.9, bufExplode);
+  bufChain = Math.min(0.65, bufChain);
+  bufFreeze = Math.min(0.45, bufFreeze);
   for (const p of players) {
     const nm = p.baseHp + hpB;
     p.hp = Math.min(nm, p.hp + (nm - p.maxHp));
@@ -284,8 +338,13 @@ export function newGame(m) {
   for (const k in buffs) delete buffs[k];
   combo = 0; comboT = 0; maxCombo = 0; meteorT = 0; droneCd = 0; laserCd = 6; novaCd = 8;
   recalcBuffs();
-  coins = DIFFS[diff].coins; kills = 0; score = 0; level = 0; placing = null;
-  bossActive = false; bossRef = null; overT = 0;
+  coins = DIFFS[diff].coins;
+  kills = 0;
+  score = 0;
+  level = 0;
+  placing = null;
+  towerCap = MAX_TOWERS; capLevel = 0;
+  bossActive = false; bossRef = null; overT = 0; victoryT = 0;
   paused = false;
   state = MODE_PLAY;
   startLevel();
@@ -293,20 +352,30 @@ export function newGame(m) {
 
 function startLevel() {
   level++;
+  chapter = Math.min(CHAPTERS_TOTAL, Math.floor((level - 1) / STAGES_PER_CHAPTER) + 1);
+  stage = ((level - 1) % STAGES_PER_CHAPTER) + 1;
   currentWave = 0;
-  wavesTotal = 4 + Math.min(level - 1, 4);
-  bossPending = false;
-  phase = 'inter'; interT = 2.4;
-  banner(level === 1 ? 'مرحله ۱' : ('مرحله ' + fa(level)),
-    level === 1 ? ('سختی: ' + DIFFS[diff].name + ' — زنده بمان و سکه جمع کن') : 'دشمنان قوی‌تر شده‌اند');
+  const bossStage = stage === STAGES_PER_CHAPTER;
+  wavesTotal = bossStage ? 0 : 2 + Math.floor((stage - 1) / 3);
+  bossPending = bossStage;
+  phase = 'inter';
+  interT = bossStage ? 3 : 2.2;
+  const chapterName = CHAPTERS[chapter - 1].name;
+  if (bossStage) {
+    banner('فصل ' + fa(chapter) + ' · مرحله ' + fa(stage) + ' از ' + fa(STAGES_PER_CHAPTER),
+      '👑 فقط باس — ' + BOSSES[chapter - 1].name);
+  } else {
+    banner('فصل ' + fa(chapter) + ' · مرحله ' + fa(stage) + ' از ' + fa(STAGES_PER_CHAPTER),
+      chapterName + (level === 1 ? ' — سختی: ' + DIFFS[diff].name : ''));
+  }
 }
 
 function startWave() {
   currentWave++;
   const D = DIFFS[diff];
   const cntRamp = 1 + (D.cnt - 1) * Math.min(1, currentWave / 3);
-  waveQueue = Math.round((6 + currentWave * 2 + level * 2) * cntRamp);
-  spawnInterval = Math.max(0.26, 0.85 - currentWave * 0.04 - level * 0.03) * Math.max(0.55, 1 - diff * 0.08);
+  waveQueue = Math.round((4 + stage * 1.6 + currentWave * 1.5 + (chapter - 1) * 2.5) * cntRamp);
+  spawnInterval = Math.max(0.24, 0.82 - currentWave * 0.04 - stage * 0.018 - (chapter - 1) * 0.04) * Math.max(0.55, 1 - diff * 0.08);
   if (waveMod === 'frenzy') spawnInterval *= 0.65;
   spawnTimer = 0.3;
   phase = 'wave';
@@ -320,8 +389,13 @@ function endWave() {
   coins += 10 + currentWave * 2;
   score += Math.round(15 * DIFFS[diff].score);
   if (currentWave >= wavesTotal) {
-    bossPending = true; interT = 3; phase = 'inter';
-    banner('👑', 'باس در راه است!');
+    phase = 'clear';
+    const bonus = 20 + stage * 4 + chapter * 8;
+    coins += bonus;
+    score += Math.round((40 + stage * 10) * DIFFS[diff].score);
+    banner('✅ مرحله پاک شد!', 'فصل ' + fa(chapter) + ' · مرحله ' + fa(stage) + ' — +' + fa(bonus) + ' سکه');
+    fx('levelup');
+    rewardT = 1.6;
   } else {
     interT = 3; phase = 'inter';
   }
@@ -329,13 +403,14 @@ function endWave() {
 
 function pickType() {
   const w = [['grunt', 10]];
-  if (level >= 2) w.push(['fast', 4 + level]);
-  if (level >= 3) w.push(['tank', 2 + level * 0.6]);
-  if (level >= 3) w.push(['spitter', 1 + level * 0.8]);
-  if (level >= 3) w.push(['splitter', 1.5 + level * 0.5]);
-  if (level >= 4) w.push(['bomber', 1 + level * 0.6]);
-  if (level >= 5) w.push(['charger', 1 + level * 0.7]);
-  if (level >= 6) w.push(['healer', 0.8 + level * 0.6]);
+  if (level >= 2) w.push(['fast', 4 + level * 0.5]);
+  if (level >= 4) w.push(['tank', 2 + level * 0.5]);
+  if (level >= 5) w.push(['spitter', 1 + level * 0.5]);
+  if (level >= 6) w.push(['splitter', 1.5 + level * 0.4]);
+  if (level >= 8) w.push(['bomber', 1 + level * 0.4]);
+  if (chapter >= 2) w.push(['charger', 1 + level * 0.3]);
+  if (chapter >= 2 && stage >= 3) w.push(['healer', 0.8 + level * 0.25]);
+  if (level >= 10) w.push(['saboteur', 1.2 + (chapter - 1) * 0.8 + stage * 0.15]);
   let tot = 0; for (const x of w) tot += x[1];
   let r = Math.random() * tot;
   for (const x of w) { if ((r -= x[1]) <= 0) return x[0]; }
@@ -344,21 +419,22 @@ function pickType() {
 
 function spawnEnemy(type, x, y) {
   const t = ETYPES[type];
-  const s = 1 + (level - 1) * 0.35;
+  const s = 1 + (level - 1) * 0.16;
   const D = DIFFS[diff];
   let hpMul = D.hp, spdMul = D.spd, dmgMul = D.dmg;
   if (waveMod === 'armored') hpMul *= 1.4;
   if (waveMod === 'fast') spdMul *= 1.4;
-  const elite = Math.random() < (D.elite + (level - 1) * 0.012 + (waveMod === 'elite' ? 0.12 : 0)) * (level === 1 ? 0.5 : 1);
+  const eliteChance = D.elite + (chapter - 1) * 0.025 + (stage - 1) * 0.008 + (waveMod === 'elite' ? 0.12 : 0);
+  const elite = Math.random() < eliteChance * (level === 1 ? 0.5 : 1);
   if (elite) { hpMul *= 3; dmgMul *= 1.5; spdMul *= 1.05; }
   const e = {
     id: newId(), type, r: t.r * (elite ? 1.35 : 1), color: t.color, elite,
     hp: t.hp * s * hpMul, maxHp: t.hp * s * hpMul,
-    speed: Math.min(1.3, 1 + (level - 1) * 0.04) * t.speed * (0.9 + Math.random() * 0.2) * spdMul,
-    dmg: t.dmg * (1 + (level - 1) * 0.15) * dmgMul,
+    speed: Math.min(1.35, 1 + (level - 1) * 0.012) * t.speed * (0.9 + Math.random() * 0.2) * spdMul,
+    dmg: t.dmg * (1 + (level - 1) * 0.09) * dmgMul,
     coins: t.coins * (elite ? 3 : 1),
     x: x || 0, y: y || 0,
-    hitFlash: 0, slow: 0, atkCd: 0.5 + Math.random() * 0.5, spitCd: 1 + Math.random(),
+    hitFlash: 0, slow: 0, freeze: 0, atkCd: 0.5 + Math.random() * 0.5, spitCd: 1 + Math.random(),
     armor: elite && Math.random() < 0.4 ? 0.4 : 0,
     regen: elite && Math.random() < 0.35 ? (t.hp * s * hpMul) * 0.012 : 0,
     charge: type === 'charger', dashCd: type === 'charger' ? 1.5 + Math.random() : 0, dashT: 0, dashVx: 0, dashVy: 0,
@@ -379,34 +455,48 @@ function spawnPos() {
   return { x: rand(30, W - 30), y: H + m };
 }
 
+function resistIcons(res) {
+  return Object.keys(res || {}).map(k => (TOWER_TYPES[k] && TOWER_TYPES[k].icon) || '🛡️').join(' ');
+}
+
 function spawnBoss() {
-  const s = 1 + (level - 1) * 0.4;
   const D = DIFFS[diff];
+  const B = BOSSES[Math.max(0, Math.min(BOSSES.length - 1, chapter - 1))];
+  const hp = B.hp * D.hp;
   const b = {
-    id: newId(), type: 'boss', r: 44, color: '#ff3b5c',
-    hp: 550 * s * D.hp, maxHp: 550 * s * D.hp, speed: 55 * D.spd, dmg: 25 * D.dmg, coins: 80 + level * 20,
-    x: W / 2, y: H / 2, hitFlash: 0, slow: 0, atkCd: 1, burstCd: 2.5, summonCd: 8, angle: 0,
-    dashCd: 3, burstCnt: 0, enraged: false, elite: false, armor: 0, regen: 0, seed: 0
+    id: newId(), type: 'boss', bossKind: B.kind, bossName: B.name, bossIcon: B.icon,
+    r: B.r, color: B.color,
+    hp, maxHp: hp,
+    speed: (45 + chapter * 4) * D.spd,
+    dmg: (18 + chapter * 4) * D.dmg,
+    coins: 120 + chapter * 70,
+    x: W / 2, y: H / 2 - 40,
+    hitFlash: 0, slow: 0, freeze: 0, atkCd: 1, burstCd: 2.5,
+    summonCd: 8, angle: 0, dashCd: 3, burstCnt: 0, enraged: false,
+    elite: false, armor: B.armor || 0, regen: 0, seed: 0,
+    resist: Object.assign({}, B.resist),
+    abilityCd: 4.5, shieldT: 0, shieldMul: 0.2,
+    slamCd: 5.5, shieldCd: 7, laserCd: 4.5, phaseCd: 8, corePhase: 1
   };
   enemies.push(b); bossRef = b; bossActive = true;
   phase = 'boss';
-  banner('👑 باس رسید!', 'نابودش کن تا جایزه بگیری');
-  shake = 9; fx('boss');
+  banner(B.icon + ' ' + B.name + '!', '🛡️ مقاوم به ' + resistIcons(B.resist));
+  shake = 10; fx('boss');
 }
 
 function spawnEliteAt(x, y) {
   const types = ['fast', 'tank', 'splitter', 'charger', 'grunt'];
   const type = types[(Math.random() * types.length) | 0];
   const t = ETYPES[type];
-  const s = 1 + (level - 1) * 0.35;
+  const s = 1 + (level - 1) * 0.16;
   const D = DIFFS[diff];
   enemies.push({
     id: newId(), type, r: t.r * 1.35, color: t.color, elite: true,
     hp: t.hp * s * D.hp * 3, maxHp: t.hp * s * D.hp * 3,
-    speed: Math.min(1.3, 1 + (level - 1) * 0.04) * t.speed * 0.95 * D.spd,
-    dmg: t.dmg * (1 + (level - 1) * 0.15) * D.dmg * 1.5,
+    speed: Math.min(1.35, 1 + (level - 1) * 0.012) * t.speed * 0.95 * D.spd,
+    dmg: t.dmg * (1 + (level - 1) * 0.09) * D.dmg * 1.5,
     coins: t.coins * 3,
-    x, y, hitFlash: 0, slow: 0, atkCd: 0.5, spitCd: 1,
+    x, y, hitFlash: 0, slow: 0, freeze: 0, atkCd: 0.5, spitCd: 1,
     armor: Math.random() < 0.4 ? 0.4 : 0,
     regen: Math.random() < 0.4 ? (t.hp * s * D.hp * 3) * 0.012 : 0,
     charge: false, dashCd: 0, dashT: 0, dashVx: 0, dashVy: 0, healCd: 0, angle: 0, seed: Math.random() * 10
@@ -421,6 +511,33 @@ function nearestEnemy(x, y, range) {
     if (d < bd) { bd = d; best = e; }
   }
   return best;
+}
+
+function nearestTower(x, y, range = 1e9) {
+  let best = null, bd = range * range;
+  for (const t of towers) {
+    if (t.dead || t.hp <= 0) continue;
+    const d = dist2(x, y, t.x, t.y);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+
+function damageTower(t, dmg) {
+  if (!t || t.dead) return;
+  t.hp -= dmg;
+  t.repairT = 4;
+  dmgTexts.push({ x: t.x + rand(-6, 6), y: t.y - 24, txt: '-' + Math.round(dmg), color: '#ff9f43', life: 0.65 });
+  spark(t.x, t.y, '#ffb347', 6, 2);
+  if (t.hp <= 0) {
+    t.hp = 0; t.dead = true;
+    const def = TOWER_TYPES[t.type];
+    rings.push({ x: t.x, y: t.y, r: 8, maxR: 72, color: '#ff8a3b', life: 0.5, maxLife: 0.5 });
+    spark(t.x, t.y, def ? def.color : '#ffb347', 18, 3);
+    shake = Math.max(shake, 7);
+    fx('boom');
+    banner('💥 برج نابود شد!', def ? def.name : '');
+  }
 }
 
 /* ===================== افکت صدا (و صف برای میهمان) ===================== */
@@ -555,6 +672,8 @@ export function update(dt) {
     if (e.hp <= 0) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.slow > 0) e.slow -= dt;
+    if (e.freeze > 0) e.freeze -= dt;
+    const frozen = e.freeze > 0;
     if (e.burn) {
       e.burn.t -= dt;
       e.hp -= e.burn.dps * dt;
@@ -572,11 +691,18 @@ export function update(dt) {
         fieldSlow = Math.min(fieldSlow, t.auraSlow);
       }
     }
-    const spMul = (e.slow > 0 ? 0.55 : 1) * (auraSlow ? 0.62 : 1) * fieldSlow;
+    const spMul = (e.slow > 0 ? (e.type === 'boss' ? 0.8 : 0.55) : 1) * (auraSlow ? 0.62 : 1) * fieldSlow * (frozen ? 0 : 1);
     let tx = null, ty = null, td = 1e9;
-    for (const p of players) {
-      if (p.alive) { const d = dist2(e.x, e.y, p.x, p.y); if (d < td) { td = d; tx = p.x; ty = p.y; } }
+    if (e.type === 'saboteur') {
+      const tw = nearestTower(e.x, e.y, 1e9);
+      if (tw) { tx = tw.x; ty = tw.y; td = dist2(e.x, e.y, tx, ty); }
     }
+    if (tx === null) {
+      for (const p of players) {
+        if (p.alive) { const d = dist2(e.x, e.y, p.x, p.y); if (d < td) { td = d; tx = p.x; ty = p.y; } }
+      }
+    }
+    if (tx !== null) e.angle = Math.atan2(ty - e.y, tx - e.x);
     let vx = 0, vy = 0;
     if (tx !== null) {
       const d = Math.sqrt(td) || 1;
@@ -591,18 +717,41 @@ export function update(dt) {
     e.y = clamp(e.y + vy * dt, -30, H + 30);
     // برخورد بدنی
     e.atkCd -= dt;
-    if (e.atkCd <= 0) {
-      for (const p of players) {
-        if (!p.alive || p.inv > 0) continue;
-        if (dist2(e.x, e.y, p.x, p.y) < (e.r + p.r) * (e.r + p.r)) {
-          damagePlayer(p, e.dmg);
-          e.atkCd = e.type === 'boss' ? 1 : 0.9;
-          break;
+    if (e.atkCd <= 0 && !frozen) {
+      if (e.type === 'saboteur') {
+        let tw = null, wd = (e.r + 22) * (e.r + 22);
+        for (const t of towers) {
+          if (t.dead || t.hp <= 0) continue;
+          const d = dist2(e.x, e.y, t.x, t.y);
+          if (d < wd) { wd = d; tw = t; }
+        }
+        if (tw) {
+          damageTower(tw, e.dmg);
+          e.atkCd = 1;
+          e.hitFlash = 0.12;
+        } else {
+          for (const p of players) {
+            if (!p.alive || p.inv > 0) continue;
+            if (dist2(e.x, e.y, p.x, p.y) < (e.r + p.r) * (e.r + p.r)) {
+              damagePlayer(p, e.dmg);
+              e.atkCd = 0.9;
+              break;
+            }
+          }
+        }
+      } else {
+        for (const p of players) {
+          if (!p.alive || p.inv > 0) continue;
+          if (dist2(e.x, e.y, p.x, p.y) < (e.r + p.r) * (e.r + p.r)) {
+            damagePlayer(p, e.dmg);
+            e.atkCd = e.type === 'boss' ? 1 : 0.9;
+            break;
+          }
         }
       }
     }
     // تف‌انداز
-    if (e.type === 'spitter' && tx !== null) {
+    if (e.type === 'spitter' && tx !== null && !frozen) {
       e.spitCd -= dt;
       if (e.spitCd <= 0 && td < 420 * 420) {
         e.spitCd = 2.4;
@@ -615,25 +764,26 @@ export function update(dt) {
     if (e.type === 'boss') {
       const enraged = e.hp < e.maxHp * 0.5;
       if (enraged && !e.enraged) {
-        e.enraged = true; e.burstCd = 0.4; e.speed *= 1.5;
-        banner('😡 باس خشمگین شد!', 'مرحله دوم — مواظب باش!');
+        e.enraged = true; e.burstCd = 0.4; e.speed *= 1.45;
+        banner('😡 باس خشمگین شد!', 'فاز دوم — مواظب باش!');
         shake = Math.max(shake, 12); fx('boss');
         for (let i = 0; i < 2; i++) spawnEliteAt(e.x + rand(-60, 60), e.y + rand(-60, 60));
       }
-      e.angle += dt * (enraged ? 0.8 : 0.5);
+      e.angle += dt * (enraged ? 0.85 : 0.5);
       e.burstCd -= dt;
       if (e.burstCd <= 0) {
-        e.burstCd = Math.max(enraged ? 1.1 : 1.8, 3 - (level - 1) * 0.15);
-        const n = 10 + Math.min(6, level) + (enraged ? 4 : 0);
-        const sp = enraged ? 170 : 145;
+        e.burstCd = Math.max(enraged ? 1.2 : 2, 3.2 - chapter * 0.15);
+        const baseDmg = (10 + chapter * 2.5) * DIFFS[diff].dmg;
+        const n = 10 + chapter * 2 + (enraged ? 4 : 0);
+        const sp = enraged ? 175 : 145;
         for (let i = 0; i < n; i++) {
           const a = e.angle + i / n * Math.PI * 2;
-          ebullets.push({ id: newId(), x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: (enraged ? 17 : 14) * DIFFS[diff].dmg, r: 5, color: '#ff5a7a', life: 4.5 });
+          ebullets.push({ id: newId(), x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: enraged ? baseDmg * 1.25 : baseDmg, r: 5, color: e.color || '#ff5a7a', life: 4.5 });
         }
         if (enraged && (e.burstCnt || 0) % 2 === 0) {
-          for (let i = 0; i < 12; i++) {
-            const a = e.angle + i / 12 * Math.PI * 2;
-            ebullets.push({ id: newId(), x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, dmg: 12 * DIFFS[diff].dmg, r: 4, color: '#ffd24a', life: 5 });
+          for (let i = 0; i < 10; i++) {
+            const a = e.angle + i / 10 * Math.PI * 2 + 0.2;
+            ebullets.push({ id: newId(), x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, dmg: 9 * DIFFS[diff].dmg, r: 4, color: '#ffd24a', life: 5 });
           }
         }
         e.burstCnt = (e.burstCnt || 0) + 1;
@@ -648,20 +798,74 @@ export function update(dt) {
         e.y = clamp(e.y + (ty - e.y) / d * 140, -30, H + 30);
         shake = Math.max(shake, 8); fx('bossShot');
       }
+      if (e.shieldT > 0) e.shieldT -= dt;
+
+      // مکانیک اختصاصی هر باس
+      e.abilityCd -= dt;
+      if (e.abilityCd <= 0) {
+        if (e.bossKind === 'colossus') {
+          e.abilityCd = enraged ? 5 : 6.5;
+          const tw = nearestTower(e.x, e.y, 520);
+          const cx = tw ? tw.x : e.x, cy = tw ? tw.y : e.y;
+          rings.push({ x: cx, y: cy, r: 18, maxR: 165, color: '#d98b4a', life: 0.55, maxLife: 0.55 });
+          if (tw) damageTower(tw, 55 + chapter * 18);
+          for (const p of players) {
+            if (p.alive && dist2(p.x, p.y, cx, cy) < 165 * 165) damagePlayer(p, e.dmg * 0.7);
+          }
+          shake = Math.max(shake, 11); fx('boom');
+          banner('🗿 زمین‌لرزه!', 'غول سنگی با مشت کوبید');
+        } else if (e.bossKind === 'queen') {
+          e.abilityCd = enraged ? 7.5 : 9.5;
+          e.shieldT = 4; e.shieldMul = 0.18;
+          rings.push({ x: e.x, y: e.y, r: 20, maxR: 140, color: '#8fe8ff', life: 0.7, maxLife: 0.7 });
+          for (let i = 0; i < 2; i++) spawnEnemy('fast', e.x + rand(-60, 60), e.y + rand(-60, 60));
+          banner('❄️ سپر یخی!', 'خسارت را جذب می‌کند — کمی صبر کن');
+          fx('bossShot');
+        } else if (e.bossKind === 'mech') {
+          e.abilityCd = enraged ? 4.5 : 5.5;
+          const tw = nearestTower(e.x, e.y, 560);
+          if (tw) {
+            beams.push({ x1: e.x, y1: e.y, x2: tw.x, y2: tw.y, life: 0.3 });
+            damageTower(tw, 65 + chapter * 22);
+            rings.push({ x: tw.x, y: tw.y, r: 10, maxR: 58, color: '#ff5a5a', life: 0.4, maxLife: 0.4 });
+            banner('🤖 لیزر ماشین جنگ!', 'یک برج را هدف گرفت');
+          } else {
+            e.shieldT = 2.8; e.shieldMul = 0.3;
+          }
+          fx('bossShot'); shake = Math.max(shake, 6);
+        } else if (e.bossKind === 'core') {
+          e.abilityCd = enraged ? 6 : 8;
+          e.corePhase = e.corePhase === 1 ? 2 : 1;
+          e.x = rand(110, W - 110); e.y = rand(110, H - 110);
+          rings.push({ x: e.x, y: e.y, r: 20, maxR: 210, color: '#b06bff', life: 0.6, maxLife: 0.6 });
+          for (let i = 0; i < 18; i++) {
+            const a = i / 18 * Math.PI * 2;
+            ebullets.push({ id: newId(), x: e.x, y: e.y, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, dmg: 10 * DIFFS[diff].dmg, r: 5, color: '#c084fc', life: 4.5 });
+          }
+          for (let i = 0; i < 2; i++) spawnEnemy('charger', e.x + rand(-50, 50), e.y + rand(-50, 50));
+          banner('🔮 جهش آشوب!', e.corePhase === 1 ? 'فاز تاریک' : 'فاز شعله‌ور');
+          fx('bossShot'); shake = Math.max(shake, 10);
+        }
+      }
+
       e.summonCd -= dt;
       if (e.summonCd <= 0) {
         e.summonCd = enraged ? 6 : 9;
         if (enemies.length < 45) {
-          const c = 2 + Math.min(2, level);
+          const pool = e.bossKind === 'mech' ? ['saboteur', 'grunt']
+            : e.bossKind === 'queen' ? ['fast', 'spitter']
+              : e.bossKind === 'core' ? ['splitter', 'charger', 'bomber']
+                : ['grunt', 'tank'];
+          const c = 2 + Math.min(2, chapter);
           for (let i = 0; i < c; i++) {
-            if (enraged && Math.random() < 0.5) spawnEliteAt(e.x + rand(-70, 70), e.y + rand(-70, 70));
-            else spawnEnemy('grunt', e.x + rand(-70, 70), e.y + rand(-70, 70));
+            if (enraged && Math.random() < 0.45) spawnEliteAt(e.x + rand(-70, 70), e.y + rand(-70, 70));
+            else spawnEnemy(pool[(Math.random() * pool.length) | 0], e.x + rand(-70, 70), e.y + rand(-70, 70));
           }
         }
       }
     }
     // شارژر: هجوم ناگهانی
-    if (e.charge) {
+    if (e.charge && !frozen) {
       if (e.dashT > 0) {
         e.dashT -= dt;
         e.x = clamp(e.x + e.dashVx * dt, -30, W + 30);
@@ -694,6 +898,9 @@ export function update(dt) {
     }
   }
 
+  // پاک‌سازی برج‌های نابودشده
+  for (let i = towers.length - 1; i >= 0; i--) if (towers[i].dead) towers.splice(i, 1);
+
   // --- باف‌های ویژه: پهپاد، لیزر، موج انفجاری ---
   if (bufDroneLv > 0) {
     droneCd -= dt;
@@ -703,10 +910,12 @@ export function update(dt) {
         if (!p.alive) continue;
         const tgt = nearestEnemy(p.x, p.y, 320);
         if (tgt) {
-          const da = time * 2.2;
-          const dx = p.x + Math.cos(da) * 36, dy = p.y + Math.sin(da) * 36;
-          const a = Math.atan2(tgt.y - dy, tgt.x - dx);
-          bullets.push({ id: newId(), x: dx, y: dy, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: bufDroneDmg, r: 3.5, color: '#7dffa0', from: 'player', life: 1.2, slow: 0, splash: 0, pierce: 0, hit: [] });
+          for (let d = 0; d < bufDroneLv; d++) {
+            const da = time * 2.2 + d / bufDroneLv * Math.PI * 2;
+            const dx = p.x + Math.cos(da) * 36, dy = p.y + Math.sin(da) * 36;
+            const a = Math.atan2(tgt.y - dy, tgt.x - dx);
+            bullets.push({ id: newId(), x: dx, y: dy, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: bufDroneDmg, r: 3.5, color: '#7dffa0', from: 'player', life: 1.2, slow: 0, splash: 0, pierce: 0, hit: [] });
+          }
         }
       }
       SFX.shoot('tower');
@@ -755,7 +964,12 @@ export function update(dt) {
 
   // --- برج‌ها و سازه‌ها ---
   for (const t of towers) {
+    if (t.dead) continue;
     t.fireCd -= dt;
+    if (t.hp < t.maxHp) {
+      t.repairT -= dt;
+      if (t.repairT <= 0) t.hp = Math.min(t.maxHp, t.hp + t.maxHp * 0.025 * dt);
+    }
 
     // خزانه: تولید سکه
     if (t.income) {
@@ -782,7 +996,7 @@ export function update(dt) {
         let any = false;
         for (const e of enemies) {
           if (e.hp > 0 && dist2(t.x, t.y, e.x, e.y) < t.range * t.range) {
-            hitEnemy(e, dmgT);
+            hitEnemy(e, dmgT, t.type);
             any = true;
           }
         }
@@ -809,7 +1023,7 @@ export function update(dt) {
         .slice(0, t.chain);
       let fx1 = t.x, fy1 = t.y;
       targets.forEach((en, i) => {
-        hitEnemy(en, dmgT * Math.max(0.45, 1 - i * 0.22));
+        hitEnemy(en, dmgT * Math.max(0.45, 1 - i * 0.22), t.type);
         beams.push({ x1: fx1, y1: fy1, x2: en.x, y2: en.y, life: 0.22 });
         fx1 = en.x; fy1 = en.y;
       });
@@ -823,7 +1037,7 @@ export function update(dt) {
       id: newId(), x: t.x, y: t.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
       dmg: dmgT, r: t.bulletR || 5, color: t.color, from: 't', life: t.bulletLife || 2,
       slow: t.slow ? 1.2 : 0, splash: t.splash || 0, pierce: bufPierce + (t.pierce || 0),
-      burn: t.burn || 0, poison: t.poison || 0, hit: []
+      burn: t.burn || 0, poison: t.poison || 0, src: t.type, hit: []
     });
     SFX.shoot('tower');
   }
@@ -837,12 +1051,26 @@ export function update(dt) {
       for (const e of enemies) {
         if (e.hp <= 0 || b.hit.includes(e)) continue;
         if (dist2(b.x, b.y, e.x, e.y) < (e.r + (b.r || 5)) * (e.r + (b.r || 5))) {
-          hitEnemy(e, b.dmg);
+          hitEnemy(e, b.dmg, b.src);
           if (b.slow > 0) e.slow = 1.2;
-          if (b.splash > 0) explode(b.x, b.y, b.splash, b.dmg);
+          if (b.splash > 0) explode(b.x, b.y, b.splash, b.dmg, b.src);
           if (b.burn > 0) applyDot(e, b.burn, 2.5, false);
           if (b.poison > 0) applyDot(e, b.poison, 4, true);
+          if (bufPoison > 0) applyDot(e, bufPoison, 3, true);
           if (bufBurn > 0) applyDot(e, bufBurn, 2.5, false);
+          if (bufFreeze > 0 && e.type !== 'boss' && Math.random() < bufFreeze) e.freeze = 1.3;
+          if (bufChain > 0 && Math.random() < bufChain) {
+            let ct = null, cd = 160 * 160;
+            for (const o of enemies) {
+              if (o === e || o.hp <= 0) continue;
+              const dd = dist2(e.x, e.y, o.x, o.y);
+              if (dd < cd) { cd = dd; ct = o; }
+            }
+            if (ct) {
+              hitEnemy(ct, b.dmg * 0.5, b.src);
+              beams.push({ x1: e.x, y1: e.y, x2: ct.x, y2: ct.y, life: 0.16 });
+            }
+          }
           if (bufLife > 0 && b.from !== 't') {
             const heal = Math.min(6, b.dmg * bufLife);
             for (const p of players) if (p.alive) p.hp = Math.min(p.maxHp, p.hp + heal);
@@ -960,10 +1188,15 @@ export function update(dt) {
     if (r.life <= 0) rings.splice(i, 1);
   }
 
-  // --- جایزه بعد از باس ---
+  // --- جایزه بعد از مرحله ---
   if (rewardT > 0) {
     rewardT -= dt;
     if (rewardT <= 0) showReward();
+  }
+  // --- پیروزی نهایی ---
+  if (victoryT > 0) {
+    victoryT -= dt;
+    if (victoryT <= 0) finishVictory();
   }
   // --- پایان بازی (تاخیر) ---
   if (overT > 0) {
@@ -1004,8 +1237,12 @@ function applyDot(e, dps, dur, poison) {
   };
 }
 
-function hitEnemy(e, dmg) {
+function hitEnemy(e, dmg, src) {
   if (e.armor > 0) dmg *= (1 - e.armor);
+  if (e.type === 'boss') {
+    if (src && e.resist && e.resist[src]) dmg *= e.resist[src];
+    if (e.shieldT > 0) dmg *= e.shieldMul;
+  }
   let crit = false;
   if (bufCrit > 0 && Math.random() < bufCrit) { dmg *= 2.5; crit = true; }
   e.hp -= dmg;
@@ -1015,14 +1252,29 @@ function hitEnemy(e, dmg) {
   if (e.hp <= 0) killEnemy(e);
 }
 
+function checkTowerUnlocks() {
+  const newly = [];
+  for (const k in TOWER_TYPES) {
+    const t = TOWER_TYPES[k];
+    if (t.unlockKills && t.unlockKills === kills) newly.push(t.icon + ' ' + t.name);
+  }
+  if (newly.length) {
+    banner('🔓 برج جدید باز شد!', newly.join(' · '));
+    fx('levelup');
+  }
+}
+
 function killEnemy(e) {
   spark(e.x, e.y, e.color, e.type === 'boss' ? 40 : 12, 3);
   if (e.type === 'boss') {
     bossActive = false; bossRef = null;
-    const bonus = Math.round((60 + level * 25) * (1 + diff * 0.2));
+    for (const o of enemies) if (o !== e) o.hp = 0;
+    players.forEach(p => { p.inv = Math.max(p.inv, 3); });
+    const bonus = Math.round((90 + chapter * 45) * (1 + diff * 0.2));
     coins += bonus;
-    score += Math.round(500 * DIFFS[diff].score);
+    score += Math.round(500 * DIFFS[diff].score * chapter);
     kills++;
+    checkTowerUnlocks();
     for (let i = 0; i < 15; i++) {
       coinsArr.push({ id: newId(), x: e.x + rand(-60, 60), y: e.y + rand(-60, 60), v: 5, life: 20 });
     }
@@ -1031,10 +1283,17 @@ function killEnemy(e) {
     hearts.push({ id: newId(), x: e.x + rand(-40, 40), y: e.y + rand(-40, 40), life: 15 });
     hearts.push({ id: newId(), x: e.x + rand(-40, 40), y: e.y + rand(-40, 40), life: 15 });
     shake = 18; fx('bossDie');
-    banner('👑 باس نابود شد!', '+' + fa(bonus) + ' سکه');
-    rewardT = 1.6;
+    phase = 'clear';
+    if (chapter === CHAPTERS_TOTAL) {
+      victoryT = 2.4;
+      banner('🏆 پیروزی!', 'هر چهار فصل فتح شد — افسانه‌ای!');
+    } else {
+      banner('👑 باس فصل نابود شد!', '+' + fa(bonus) + ' سکه — جایزه فصل را بگیر');
+      rewardT = 1.8;
+    }
   } else {
     kills++;
+    checkTowerUnlocks();
     combo++; comboT = 3; maxCombo = Math.max(maxCombo, combo);
     const comboMul = 1 + Math.min(combo, 20) * 0.05;
     score += Math.round(10 * comboMul * DIFFS[diff].score);
@@ -1065,10 +1324,10 @@ function dropXP(x, y, v) {
   xpOrbs.push({ id: newId(), x: x + rand(-6, 6), y: y + rand(-6, 6), v, life: 25, seed: Math.random() * 10 });
 }
 
-function explode(x, y, r, dmg) {
+function explode(x, y, r, dmg, src) {
   for (const e of enemies) {
     if (e.hp <= 0) continue;
-    if (dist2(x, y, e.x, e.y) < (r + e.r) * (r + e.r)) hitEnemy(e, dmg * 0.8);
+    if (dist2(x, y, e.x, e.y) < (r + e.r) * (r + e.r)) hitEnemy(e, dmg * 0.8, src);
   }
   spark(x, y, '#ffb347', 26, 4);
   shake = Math.max(shake, 7);
@@ -1131,15 +1390,17 @@ export function selectTower(k) {
 export function tryPlaceAt(x, y, type) {
   const t = TOWER_TYPES[type || placing];
   if (!t) return;
-  const ok = (x > 30 && x < W - 30 && y > 30 && y < H - 30 && towers.length < MAX_TOWERS);
+  if (t.unlockKills && kills < t.unlockKills) { denyAt(x, y); return; }
+  const ok = (x > 30 && x < W - 30 && y > 30 && y < H - 30 && towers.length < towerCap);
   if (ok) {
     for (const e of enemies) if (dist2(x, y, e.x, e.y) < 50 * 50) { denyAt(x, y); return; }
     for (const tw of towers) if (dist2(x, y, tw.x, tw.y) < 55 * 55) { denyAt(x, y); return; }
   }
   if (!ok || coins < t.cost) { denyAt(x, y); return; }
   coins -= t.cost;
+  const maxHp = Math.round(70 + t.cost * 0.75);
   towers.push({
-    id: newId(), x, y, type: type || placing,
+    id: newId(), x, y, type: type || placing, cost: t.cost,
     range: t.range, dmg: t.dmg || 0, rate: t.rate || 1, color: t.color,
     slow: !!t.slow, splash: t.splash || 0, pierce: t.pierce || 0,
     burn: t.burn || 0, poison: t.poison || 0, chain: t.chain || 0,
@@ -1147,6 +1408,7 @@ export function tryPlaceAt(x, y, type) {
     income: t.income || 0, incomeRate: t.incomeRate || 6, incomeCd: 2.5,
     pulse: !!t.pulse, bulletR: t.bulletR || 5,
     bulletSpeed: t.bulletSpeed || 420, bulletLife: t.bulletLife || 2,
+    hp: maxHp, maxHp, repairT: 0, dead: false,
     fireCd: 0.4, angle: 0
   });
   spark(x, y, t.color, 14);
@@ -1230,6 +1492,11 @@ function rollRarity() {
 function pickBuffChoices() {
   const ids = Object.keys(BUFFS).filter(id => !buffs[id] || buffs[id].lv < 3);
   ids.sort(() => Math.random() - 0.5);
+  // پهپاد جنگی همیشه یکی از گزینه‌هاست تا وقتی به ۳ نرسیده
+  if ((!buffs.drone || buffs.drone.lv < 3) && ids.includes('drone')) {
+    ids.splice(ids.indexOf('drone'), 1);
+    ids.unshift('drone');
+  }
   const res = ids.slice(0, 3).map(id => ({ id, rar: rollRarity() }));
   if (!res.length) return res;
   const order = ['common', 'rare', 'epic', 'legendary', 'ace'];
@@ -1277,22 +1544,49 @@ function openLevelUp() {
 function showReward() {
   state = MODE_REWARD;
   rewardCards = CARDS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 3);
-  const txt = 'مرحله ' + fa(level) + ' تمام شد! یکی از این پاداش‌ها را انتخاب کن:';
+  const txt = 'فصل ' + fa(chapter) + ' · مرحله ' + fa(stage) + ' تمام شد! یکی از این پاداش‌ها را انتخاب کن:';
   if (hooks.onReward) hooks.onReward(rewardCards, txt);
 }
 
-function finishGameOver() {
-  state = MODE_OVER;
-  const best = +localStorage.getItem('towerrush_best') || +localStorage.getItem('arena_best') || 0;
+function saveBestRun() {
+  let best = 0;
+  for (const key of ['arena_best', 'towerrush_best']) {
+    const v = +localStorage.getItem(key) || 0;
+    if (v > best) best = v;
+  }
   const isBest = score > best;
-  if (isBest) localStorage.setItem('towerrush_best', score);
-  overStats = {
-    score, isBest, level, wave: currentWave, kills,
+  if (isBest) {
+    localStorage.setItem('arena_best', score);
+    localStorage.setItem('towerrush_best', score);
+  }
+  const bestStage = +localStorage.getItem('arena_best_stage') || 0;
+  if (level > bestStage) localStorage.setItem('arena_best_stage', level);
+  return isBest;
+}
+
+function buildOverStats(win) {
+  return {
+    win, score, isBest: saveBestRun(), chapter, stage, level,
+    wave: currentWave, kills,
     buffs: Object.keys(buffs).length, plv, maxCombo,
     diff: DIFFS[diff].name, coins
   };
+}
+
+function finishGameOver() {
+  if (state === MODE_OVER) return;
+  state = MODE_OVER;
+  overStats = buildOverStats(false);
   if (hooks.onGameOver) hooks.onGameOver(overStats);
   fx('gameover');
+}
+
+function finishVictory() {
+  if (state === MODE_OVER) return;
+  state = MODE_OVER;
+  overStats = buildOverStats(true);
+  if (hooks.onGameOver) hooks.onGameOver(overStats);
+  fx('ace');
 }
 
 export function togglePause() {
@@ -1314,8 +1608,8 @@ function spark(x, y, color, n, sp) {
 }
 
 /* ===================== اسنپ‌شات آنلاین ===================== */
-const ETYPE_IDX = { grunt: 0, fast: 1, tank: 2, spitter: 3, splitter: 4, mini: 5, bomber: 6, charger: 7, healer: 8, boss: 9 };
-const ETYPE_NAMES = ['grunt', 'fast', 'tank', 'spitter', 'splitter', 'mini', 'bomber', 'charger', 'healer', 'boss'];
+const ETYPE_IDX = { grunt: 0, fast: 1, tank: 2, spitter: 3, splitter: 4, mini: 5, bomber: 6, charger: 7, healer: 8, saboteur: 9, boss: 10 };
+const ETYPE_NAMES = ['grunt', 'fast', 'tank', 'spitter', 'splitter', 'mini', 'bomber', 'charger', 'healer', 'saboteur', 'boss'];
 const TOWER_NAMES = Object.keys(TOWER_TYPES);
 const TOWER_IDX = Object.fromEntries(TOWER_NAMES.map((k, i) => [k, i]));
 const PAL = ['#fff', '#7fd0ff', '#8fe8ff', '#ff7fd0', '#ffb347', '#7dffa0', '#5aff8a', '#ff5a7a', '#ffd24a',
@@ -1326,8 +1620,9 @@ export function buildSnapshot() {
   const snap = {
     seq: nextId++,
     meta: {
-      state, level, wave: currentWave, wavesTotal, phase, interT, coins, kills, score,
+      state, level, chapter, stage, wave: currentWave, wavesTotal, phase, interT, coins, kills, score,
       combo, comboT, xp, plv, xpNext, waveMod,
+      cap: towerCap, capLv: capLevel,
       bossActive, bossHp: bossRef ? bossRef.hp : 0, bossMaxHp: bossRef ? bossRef.maxHp : 0,
       bannerTxt, bannerSub, bannerT,
       rewardCards: state === MODE_REWARD ? rewardCards : null,
@@ -1343,7 +1638,7 @@ export function buildSnapshot() {
     enemies: enemies.map(e => [e.id, e.x, e.y, ETYPE_IDX[e.type] ?? 0, e.hp, e.maxHp, e.slow, e.angle, e.elite ? 1 : 0, e.armor, e.r]),
     bullets: bullets.map(b => [b.id, b.x, b.y, b.vx, b.vy, b.r, ci(b.color)]),
     ebullets: ebullets.map(b => [b.id, b.x, b.y, b.vx, b.vy, b.r, ci(b.color)]),
-    towers: towers.map(t => [t.id, t.x, t.y, TOWER_IDX[t.type] ?? 0, t.angle]),
+    towers: towers.map(t => [t.id, t.x, t.y, TOWER_IDX[t.type] ?? 0, t.angle, t.hp, t.maxHp]),
     coins: coinsArr.map(c => [c.id, c.x, c.y, c.v]),
     xpOrbs: xpOrbs.map(o => [o.id, o.x, o.y, o.v, o.seed]),
     hearts: hearts.map(h => [h.id, h.x, h.y]),
@@ -1375,9 +1670,11 @@ function interpById(prevA, nextA, alpha, make) {
 export function applySnapshot(prev, next, alpha) {
   const m = next.meta;
   state = m.state;
-  level = m.level; currentWave = m.wave; wavesTotal = m.wavesTotal;
+  level = m.level; chapter = m.chapter || 1; stage = m.stage || 1;
+  currentWave = m.wave; wavesTotal = m.wavesTotal;
   phase = m.phase; interT = m.interT; waveMod = m.waveMod;
   coins = m.coins; kills = m.kills; score = m.score;
+  towerCap = m.cap || MAX_TOWERS; capLevel = m.capLv || 0;
   combo = m.combo; comboT = m.comboT; xp = m.xp; plv = m.plv; xpNext = m.xpNext;
   bossActive = m.bossActive;
   bossRef = m.bossActive ? { hp: m.bossHp, maxHp: m.bossMaxHp } : null;
@@ -1423,6 +1720,7 @@ export function applySnapshot(prev, next, alpha) {
   towers = next.towers.map(t => ({
     id: t[0], x: t[1], y: t[2], type: TOWER_NAMES[t[3]] || 'gatling',
     angle: t[4], color: TOWER_TYPES[TOWER_NAMES[t[3]] || 'gatling'].color,
+    hp: t[5] || 0, maxHp: t[6] || 0,
     range: 0, dmg: 0, rate: 1, fireCd: 0, slow: false, splash: 0
   }));
 
