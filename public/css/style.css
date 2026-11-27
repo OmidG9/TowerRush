@@ -1,0 +1,210 @@
+/* ===== فونت‌های بانمک (محلی — بدون نیاز به اینترنت) ===== */
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-400.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:600;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-600.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:600;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-600.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-700.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-700.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-arabic-800.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;}
+@font-face{font-family:'Baloo Bhaijaan 2';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/baloo-bhaijaan-2-latin-800.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:500;font-display:swap;src:url('../assets/fonts/fredoka-latin-500.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:600;font-display:swap;src:url('../assets/fonts/fredoka-latin-600.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/fredoka-latin-700.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Lalezar';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/lalezar-arabic-400.woff2') format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;}
+@font-face{font-family:'Lalezar';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/lalezar-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+
+/* ===== وزیرمتن (فالبک) ===== */
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:400;font-display:swap;
+  src:url('../assets/fonts/vazirmatn-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+200E-200F,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:400;font-display:swap;
+  src:url('../assets/fonts/vazirmatn-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FEFF,U+FFFD;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:700;font-display:swap;
+  src:url('../assets/fonts/vazirmatn-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+200E-200F,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:700;font-display:swap;
+  src:url('../assets/fonts/vazirmatn-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+2E41,U+FFFD;}
+
+/* ===== پایه ===== */
+:root{
+  --bg:#05070d;
+  --panel:rgba(16,22,38,.9);
+  --line:rgba(120,150,255,.16);
+  --gold:#ffd24a;--cyan:#3fd6ff;--orange:#ff9f43;
+  --accent:linear-gradient(90deg,#ffd24a,#ff9f43,#ff5a8a);
+  --glass:linear-gradient(180deg,rgba(24,32,54,.92),rgba(10,14,26,.95));
+  --edge:rgba(130,165,255,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;color:#e8ecf5;font-family:'Baloo Bhaijaan 2',Vazirmatn,Tahoma,'Segoe UI',Arial,sans-serif;user-select:none;-webkit-user-select:none;
+  background:
+    radial-gradient(1100px 700px at 15% -10%,rgba(120,60,220,.16),transparent 60%),
+    radial-gradient(950px 720px at 110% 110%,rgba(40,110,255,.15),transparent 55%),
+    radial-gradient(750px 520px at 85% 8%,rgba(255,90,140,.08),transparent 55%),
+    var(--bg);
+}
+
+/* ===== کانواس تمام‌صفحه با گوشه گرد ===== */
+#wrap{position:fixed;inset:12px;pointer-events:none}
+canvas{width:100%;height:100%;display:block;border-radius:24px;pointer-events:auto;cursor:crosshair;
+  border:1px solid rgba(130,165,255,.24);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,.55),
+    0 26px 90px rgba(0,0,0,.68),
+    0 0 110px rgba(70,120,255,.10) inset,
+    0 0 50px rgba(70,120,255,.14);
+}
+
+/* ===== اورلی‌ها — شیشه‌ای ===== */
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,5,10,.6);backdrop-filter:blur(10px);z-index:60;overflow-y:auto;padding:18px 0}
+.overlay.hidden,#shop.hidden,#shopToggle.hidden{display:none}
+.box{background:var(--glass);border:1px solid var(--edge);border-radius:26px;padding:30px 36px;max-width:520px;text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);margin:auto;position:relative}
+.box::before{content:'';position:absolute;inset:0;border-radius:26px;padding:1px;background:linear-gradient(160deg,rgba(255,210,74,.35),rgba(130,165,255,.14) 30%,transparent 60%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none}
+.logo-ic{font-size:60px;line-height:1;display:inline-block;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 8px 26px rgba(255,159,67,.45))}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-9px) rotate(5deg)}}
+h1{font-family:'Lalezar','Baloo Bhaijaan 2',Vazirmatn,Tahoma;font-size:42px;margin-bottom:6px;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleGlow 3.5s ease-in-out infinite}
+@keyframes titleGlow{0%,100%{filter:drop-shadow(0 4px 16px rgba(255,159,67,.3))}50%{filter:drop-shadow(0 4px 30px rgba(255,106,138,.55))}}
+.sub{color:#aab6d0;margin-bottom:20px;font-size:15px}
+
+/* ===== دکمه‌ها ===== */
+button{font-family:inherit;font-size:15px;background:linear-gradient(180deg,#24345c,#1a2542);color:#e8ecf5;border:1px solid rgba(130,165,255,.28);border-radius:12px;padding:11px 20px;margin:5px;cursor:pointer;transition:all .15s}
+button:hover{background:linear-gradient(180deg,#2d4373,#202e50);transform:translateY(-2px);border-color:rgba(150,180,255,.55);box-shadow:0 8px 26px rgba(80,130,255,.28)}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(90deg,#ffb347,#ff6a8a);color:#1a0d05;font-weight:bold;border:none;padding:13px 30px;font-size:17px;box-shadow:0 10px 34px rgba(255,106,138,.4);position:relative;overflow:hidden}
+button.primary:hover{box-shadow:0 14px 44px rgba(255,106,138,.55)}
+button.primary::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 3.4s ease-in-out infinite}
+@keyframes sheen{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+button.big{display:block;width:100%;margin:8px 0}
+button.big small{display:block;font-size:12px;font-weight:600;opacity:.85}
+
+/* ===== راهنما ===== */
+.help{margin-top:12px;text-align:right;font-size:12px;color:#93a1bf;line-height:1.85;background:rgba(9,13,26,.72);border-radius:12px;padding:10px 14px;border:1px solid rgba(130,165,255,.16)}
+.help b{color:#cfe0ff}
+.help summary{list-style:none;cursor:pointer;font-weight:bold;color:#cfe0ff;font-size:13px;user-select:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary::before{content:'📖 '}
+.help[open] summary{margin-bottom:6px}
+kbd{background:rgba(120,150,255,.14);border:1px solid rgba(130,165,255,.35);border-radius:6px;padding:1px 7px;font-size:11px}
+
+/* ===== منوی اصلی — فشرده ===== */
+#menu .box{max-width:450px;padding:20px 24px;max-height:calc(100vh - 24px);overflow-y:auto}
+/* دکمه‌های حالت — چیدمان فشرده */
+#menu .mode-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#menu .mode-btns button{margin:0;width:100%}
+#menu .mode-btns .primary{grid-column:1/-1}
+#menu h1{font-size:32px;margin-bottom:2px}
+#menu .logo-ic{font-size:42px}
+#menu .sub{font-size:13px;margin-bottom:8px}
+#menu button.big{padding:9px 16px;margin:5px 0;font-size:14px}
+#menu button.big small{font-size:11px}
+#menu .credit{margin-top:8px;font-size:11px}
+#diffBtns{display:flex;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+#diffBtns .diff-btn{padding:7px 13px;font-size:13px;margin:3px}
+
+/* ===== فروشگاه — شیشه‌ای شناور ===== */
+#shop{position:fixed;top:24px;right:24px;width:242px;max-height:calc(100vh - 48px);overflow-y:auto;background:linear-gradient(180deg,rgba(20,27,46,.9),rgba(10,14,26,.94));backdrop-filter:blur(14px);border:1px solid rgba(130,165,255,.2);border-radius:18px;padding:14px;z-index:40;box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+#shop::-webkit-scrollbar{width:6px}
+#shop::-webkit-scrollbar-thumb{background:#334;border-radius:3px}
+.shop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.shop-head b{font-size:16px;font-family:'Lalezar','Baloo Bhaijaan 2',Vazirmatn,Tahoma;font-weight:400;letter-spacing:.5px}
+.wallet{color:var(--gold);font-weight:bold;background:rgba(255,210,74,.1);border:1px solid rgba(255,210,74,.3);border-radius:10px;padding:4px 12px;font-family:Fredoka,'Baloo Bhaijaan 2',Vazirmatn,Tahoma}
+.group{color:#7f8db0;font-size:13px;margin:12px 2px 5px;font-weight:bold}
+.shop-btn{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:right;margin:4px 0;padding:8px 11px;border-radius:12px;background:rgba(30,42,74,.5);border:1px solid rgba(130,165,255,.15)}
+.shop-btn:hover{background:rgba(44,62,105,.6);border-color:rgba(255,159,67,.45);box-shadow:0 6px 18px rgba(255,159,67,.14)}
+.shop-btn small{color:#8b99b8;font-size:12.5px;font-weight:normal}
+.shop-btn .cost{color:var(--gold);font-weight:bold;font-size:13px;align-self:flex-end;margin-top:-16px}
+.shop-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.shop-btn:disabled:hover{background:rgba(30,42,74,.5);border-color:rgba(130,165,255,.15);box-shadow:none}
+#shopToggle{position:fixed;top:24px;right:278px;z-index:41;background:var(--glass);backdrop-filter:blur(12px);border:1px solid rgba(130,165,255,.25);border-radius:12px;padding:9px 13px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#shopToggle.collapsed{right:24px}
+.hint{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);font-size:12.5px;color:#8fa3cc;z-index:30;text-align:center;pointer-events:none;background:rgba(10,14,26,.65);border:1px solid rgba(130,165,255,.15);border-radius:999px;padding:6px 18px;backdrop-filter:blur(8px)}
+
+/* ===== کارت‌های جایزه ===== */
+.card{background:linear-gradient(180deg,rgba(30,42,74,.9),rgba(16,22,38,.95));border:1px solid rgba(130,165,255,.25);border-radius:16px;padding:18px 14px;width:150px;cursor:pointer;transition:all .15s;margin:6px}
+.card:hover{transform:translateY(-6px);border-color:#ffb347;box-shadow:0 14px 40px rgba(255,159,67,.25)}
+.card .ic{font-size:34px}
+.card h3{margin:8px 0 4px;font-size:15px;color:#ffd24a}
+.card p{font-size:12.5px;color:#aab6d0;line-height:1.8}
+#cards{display:flex;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.stats{color:#aab6d0;font-size:15px;line-height:2.4;margin:12px 0}
+.stats b{color:#ffd24a}
+.credit{color:#5d6c8c;font-size:12px;margin-top:16px}
+
+/* ===== کارت‌های باف ===== */
+#levelup .box{max-width:680px}
+#luCards{display:flex;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.lu-card{background:linear-gradient(180deg,rgba(26,36,62,.92),rgba(13,18,32,.95));border:2px solid #35466e;border-radius:18px;padding:16px 12px;width:178px;cursor:pointer;transition:all .15s;margin:6px;position:relative}
+.lu-card:hover{transform:translateY(-8px) scale(1.04)}
+.lu-card .ic{font-size:38px}
+.lu-card h3{margin:8px 0 5px;font-size:16px;color:#fff}
+.lu-card p{font-size:12.5px;color:#aab6d0;line-height:1.9;min-height:46px}
+.lu-card .rar{display:inline-block;font-size:11.5px;font-weight:bold;border:1px solid;border-radius:20px;padding:1px 10px;margin-bottom:4px;background:rgba(0,0,0,.25)}
+.lu-card .lvl{margin-top:9px;font-size:11.5px;color:#7f8db0}
+.lu-card .lvl b{color:#ffd24a}
+@keyframes aceSpin{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+.lu-card.ace{animation:aceSpin 2.2s linear infinite}
+
+/* ===== سختی ===== */
+.diff-btn{border-radius:999px;padding:8px 16px;margin:4px;font-size:14px;border:1px solid rgba(130,165,255,.3);background:linear-gradient(180deg,#24345c,#1a2542);color:#e8ecf5;cursor:pointer;transition:all .12s}
+.diff-btn:hover{background:linear-gradient(180deg,#2d4373,#202e50);border-color:#5a78b8}
+.diff-btn.active{background:linear-gradient(90deg,#ff9f43,#ff5a8a);color:#1a0d05;font-weight:bold;border:none;box-shadow:0 0 24px rgba(255,106,138,.55)}
+
+/* ===== آنلاین ===== */
+.joinRow{display:flex;gap:8px;align-items:center}
+#codeInput{flex:1;font-family:Fredoka,'Baloo Bhaijaan 2',Vazirmatn,Tahoma;font-size:20px;text-align:center;letter-spacing:6px;background:rgba(9,13,26,.8);color:#ffd24a;border:1px solid rgba(130,165,255,.3);border-radius:12px;padding:10px;text-transform:uppercase}
+#codeInput:focus{outline:none;border-color:#ffd24a;box-shadow:0 0 18px rgba(255,210,74,.25)}
+#codeBox{font-family:Fredoka,'Baloo Bhaijaan 2',Vazirmatn,Tahoma;font-size:52px;letter-spacing:12px;color:#ffd24a;background:rgba(9,13,26,.8);border:2px dashed rgba(255,210,74,.4);border-radius:16px;padding:14px 20px;margin:14px auto;display:inline-block;direction:ltr;text-shadow:0 0 26px rgba(255,210,74,.5)}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:rgba(42,18,32,.92);border:1px solid #ff5a8a;color:#ffb3c6;border-radius:12px;padding:9px 18px;font-size:13.5px;z-index:80;transition:opacity .3s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.hidden{display:none}
+
+/* ===== کنترل لمسی ===== */
+#touchBtns{display:none;position:fixed;right:10px;bottom:10px;z-index:45;gap:10px}
+body.touch #touchBtns{display:flex}
+#touchBtns button{width:54px;height:54px;border-radius:50%;font-size:22px;margin:0;background:linear-gradient(180deg,#24345c,#1a2542);border:1px solid rgba(130,165,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.55);padding:0;display:flex;align-items:center;justify-content:center}
+#joyBase{position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid rgba(34,211,238,.55);background:rgba(34,211,238,.08);z-index:35;pointer-events:none;transform:translate(-50%,-50%);display:none;box-shadow:0 0 24px rgba(34,211,238,.25)}
+#joyBase.active{display:block}
+#joyKnob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:rgba(34,211,238,.35);border:2px solid #22d3ee;transform:translate(-50%,-50%);box-shadow:0 0 16px rgba(34,211,238,.5)}
+
+/* ===== ریسپانسیو ===== */
+@media (max-height:720px){
+  #menu .box{padding:12px 18px}
+  #menu .logo-ic{font-size:26px}
+  #menu h1{font-size:23px}
+  #menu .sub{font-size:12px;margin-bottom:6px}
+  #menu button.big{padding:8px 14px;margin:4px 0;font-size:13px}
+}
+@media (max-width:760px){
+  #wrap{inset:6px}
+  canvas{border-radius:16px}
+  .box{padding:20px 14px;border-radius:22px;max-width:min(94vw,540px);max-height:92vh;overflow-y:auto}
+  h1{font-size:40px}
+  .logo-ic{font-size:46px}
+  .sub{font-size:13px;margin-bottom:12px}
+  button{padding:11px 12px;font-size:14px}
+  .help{font-size:11.5px;line-height:2;padding:10px 12px}
+  #diffBtns{display:flex}
+  .diff-btn{padding:9px 6px;font-size:12.5px;margin:3px;flex:1}
+  .lu-card{width:calc(50% - 12px);padding:12px 8px}
+  .lu-card p{min-height:0}
+  .card{width:calc(50% - 12px);padding:12px 8px}
+  #shop{top:auto;bottom:14px;left:50%;transform:translateX(-50%);right:auto;width:min(92vw,340px);max-height:48vh;border-radius:18px;padding:12px}
+  #shopToggle{top:14px;right:14px;width:48px;height:48px;font-size:20px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center}
+  #shopToggle.collapsed{right:14px}
+  .hint{display:none}
+}
+@media (max-width:400px){
+  h1{font-size:34px}
+  .box{padding:16px 10px}
+  .lu-card p{font-size:11px}
+  .stats{font-size:13px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .box{padding:14px 16px;border-radius:16px}
+  h1{font-size:30px;margin-bottom:0}
+  .logo-ic{display:none}
+  .help{display:none}
+  .credit{margin-top:8px}
+  .sub{margin-bottom:8px}
+}

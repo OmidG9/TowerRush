@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>⚔️ جنگ برج‌ها</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="600"></canvas></div>
+
+<!-- پنل فروشگاه -->
+<button id="shopToggle" class="hidden" title="نمایش/مخفی کردن فروشگاه">🛒</button>
+<div id="shop" class="hidden">
+  <div class="shop-head"><b>🛒 فروشگاه</b><span class="wallet" id="wallet">💰 ۰</span></div>
+  <div class="group">🏰 برج‌ها — انتخاب کن و روی نقشه کلیک کن</div>
+  <div id="towerBtns"></div>
+  <div class="group">⚔️ ارتقاها (برای هر دو بازیکن)</div>
+  <div id="upgBtns"></div>
+</div>
+
+<!-- منوی اصلی -->
+<div class="overlay" id="menu">
+  <div class="box menu-box">
+    <div class="logo-ic">⚔️</div>
+    <h1>جنگ برج‌ها</h1>
+    <div class="sub">در برابر موج دشمنان زنده بمان، سکه جمع کن، برج بساز و باس هر مرحله را نابود کن!</div>
+    <div class="sub" style="margin-bottom:4px">🎯 سختی بازی</div>
+    <div id="diffBtns"></div>
+    <div class="mode-btns">
+      <button class="big primary" id="btn1p">🎮 شروع بازی <small>یک‌نفره</small></button>
+      <button class="big" id="btn2p">👥 دونفره <small>WASD + فلش‌ها</small></button>
+      <button class="big" id="btnAI">🤖 با کامپیوتر <small>هم‌تیمی هوشمند</small></button>
+      <button class="big" id="btnOnline">🌐 آنلاین <small>با کد اتاق</small></button>
+    </div>
+    <details class="help">
+      <summary>راهنمای کنترل‌ها و نکات</summary>
+      <b>بازیکن ۱:</b> حرکت با <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — شلیک خودکار است<br>
+      <b>بازیکن ۲ (دونفره محلی):</b> حرکت با <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><br>
+      🤖 در حالت «بازی با کامپیوتر» یک هم‌تیمی هوشمند کنار تو می‌جنگد<br>
+      🌐 در حالت آنلاین: یک نفر اتاق می‌سازد و کد را به نفر دیگر می‌دهد — میزبان شبیه‌سازی را اجرا می‌کند<br>
+      <kbd>P</kbd> توقف · <kbd>M</kbd> قطع صدا · خرید برج و ارتقا با ماوس از فروشگاه<br>
+      💡 در دونفره اگر یک نفر بیفتد، نفر دیگر می‌تواند زنده نگهش دارد تا برگردد!<br>
+      ⭐ هر دشمن کره XP می‌ریزد؛ با هر ارتقای سطح از بین ۳ باف (معمولی، کمیاب، حماسی، افسانه‌ای، آس) انتخاب کن!<br>
+      👑 دشمنان طلایی «نخبه»‌اند: XP بیشتر ولی خیلی خطرناک‌تر · 🔥 کشتن پشت‌سرهم = کمبو و امتیاز بیشتر!
+    </details>
+    <div class="credit" id="bestScore"></div>
+  </div>
+</div>
+
+<!-- توقف -->
+<div class="overlay hidden" id="pause">
+  <div class="box">
+    <h1>⏸️ توقف</h1>
+    <button class="big primary" id="btnResume">▶️ ادامه بازی</button>
+    <button class="big" id="btnQuit">🏠 بازگشت به منو</button>
+  </div>
+</div>
+
+<!-- جایزه بعد از باس -->
+<div class="overlay hidden" id="reward">
+  <div class="box">
+    <h1>🎁 جایزه!</h1>
+    <div class="sub" id="rewardTxt"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<!-- ارتقای سطح — انتخاب باف -->
+<div class="overlay hidden" id="levelup">
+  <div class="box">
+    <h1>⬆️ ارتقای سطح!</h1>
+    <div class="sub" id="luSub"></div>
+    <div id="luCards"></div>
+  </div>
+</div>
+
+<!-- پایان بازی -->
+<div class="overlay hidden" id="gameover">
+  <div class="box">
+    <h1>💀 پایان بازی</h1>
+    <div class="stats" id="goStats"></div>
+    <button class="big primary" id="btnAgain">🔄 بازی دوباره</button>
+    <button class="big" id="btnMenu">🏠 منوی اصلی</button>
+  </div>
+</div>
+
+<!-- بازی آنلاین -->
+<div class="overlay hidden" id="online">
+  <div class="box">
+    <h1>🌐 بازی آنلاین</h1>
+    <div id="onlineMenu">
+      <div class="sub">اتاق بساز و کد را به دوستت بده، یا با کد وارد اتاق شو</div>
+      <button class="big primary" id="btnCreate">➕ ساخت اتاق</button>
+      <div class="joinRow">
+        <input id="codeInput" maxlength="4" placeholder="کد ۴ حرفی" autocomplete="off">
+        <button class="big" id="btnJoin" style="width:auto">🚪 پیوستن</button>
+      </div>
+      <button class="big" id="btnOnlineBack">⬅️ بازگشت</button>
+    </div>
+    <div id="onlineWait" class="hidden">
+      <div class="sub" id="waitTxt">در حال اتصال…</div>
+      <div><span id="codeBox"></span></div>
+      <button class="big" id="btnCancelOnline">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<div class="hint" id="hintBar"></div>
+<div id="toast" class="hidden"></div>
+
+<!-- کنترل لمسی موبایل -->
+<div id="touchBtns">
+  <button id="mMute" title="صدا">🔊</button>
+  <button id="mPause" title="توقف">⏸️</button>
+</div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

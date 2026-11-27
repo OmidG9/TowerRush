@@ -1,0 +1,17 @@
+{
+  "name": "tower-wars",
+  "version": "2.0.0",
+  "description": "جنگ برج‌ها — بازی بقای دوبعدی با حالت آنلاین دونفره",
+  "type": "module",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js -p 9000",
+    "dev": "node server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

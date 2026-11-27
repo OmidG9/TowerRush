@@ -1,0 +1,38 @@
+# ===== وابستگی‌ها =====
+node_modules/
+
+# ===== متغیرهای محیطی و رمزها =====
+.env
+.env.*
+!.env.example
+
+# ===== لاگ‌ها =====
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== خروجی بیلد و کش =====
+dist/
+build/
+out/
+.cache/
+.tmp/
+temp/
+
+# ===== فایل‌های سیستم‌عامل =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== ادیتورها =====
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# ===== سایر =====
+*.pid
+*.bak
